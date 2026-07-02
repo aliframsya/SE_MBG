@@ -101,15 +101,12 @@ class DashboardController extends Controller
 
     protected function getSummary($kitchenIds)
     {
-        return Cache::remember('dashboard_summary_' . auth()->id(), 30, function () use ($kitchenIds) {
-
-            return [
-                'total_supplier' => \App\Models\Supplier::count(),
-                'total_po' => \App\Models\PurchaseOrder::count(),
-                'total_penerimaan' => \App\Models\PenerimaanBarang::count(),
-                'total_stok' => \App\Models\StokGudang::count(),
-            ];
-        });
+        return [
+            'total_supplier' => \App\Models\Supplier::count(),
+            'total_po' => \App\Models\PurchaseOrder::count(),
+            'total_penerimaan' => \App\Models\PenerimaanBarang::count(),
+            'total_stok' => \App\Models\StokGudang::count(),
+        ];
     }
 
     /* ===================================================== */
