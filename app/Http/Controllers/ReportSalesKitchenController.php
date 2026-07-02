@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BahanBaku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Kitchen;
+
 use App\Models\SubmissionDetails;
 use App\Models\Submission;
 use App\Models\Supplier;
@@ -16,42 +16,32 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class ReportSalesKitchenController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
-    }
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-
         // Data untuk Filter
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)->orderBy('nama')->get();
+
         $suppliers = Supplier::all();
         $bahanBakus = BahanBaku::selectRaw('MIN(id) as id, nama')->groupBy('nama')->get();
         $menus = Menu::selectRaw('MIN(id) as id, nama')->groupBy('nama')->get();
 
         $query = SubmissionDetails::with([
             'submission.parentSubmission',
-            'submission.kitchen',
+
             'submission.menu',
             'submission.supplier',
             'bahan_baku',
             'unit'
         ]);
 
-        $query->whereHas('submission', function ($sub) use ($kitchensCodes, $request) {
+        $query->whereHas('submission', function ($sub) use ($request) {
             // Filter status dan tipe harus di dalam sini
             $sub->whereNotNull('parent_id')
-                ->whereIn('kitchen_id', $kitchensCodes)
                 ->where(function ($q) {
                     $q->where('status', 'selesai')
                         ->orWhere('tipe', 'disetujui');
                 });
             // FILTER DINAMIS: Hanya jalan jika user memilih sesuatu di dropdown
-            if ($request->filled('kitchen_id')) {
-                $sub->where('kitchen_id', $request->kitchen_id);
-            }
+
 
             if ($request->filled('supplier_id')) {
                 $sub->where('supplier_id', $request->supplier_id);
@@ -88,22 +78,18 @@ class ReportSalesKitchenController extends Controller
         // Kalkulasi Total per Halaman menggunakan kolom subtotal_harga dari DB
         $totalPageSubtotal = $submissions->sum('subtotal_dapur');
 
-        return view('report.sales-kitchen', compact('submissions', 'kitchens', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
+        return view('report.sales-kitchen', compact('submissions', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
     }
 
     public function invoice(Request $request)
     {
-        $kitchenCodes = $this->userKitchenCodes();
-
         $query = SubmissionDetails::with([
-            'submission.kitchen',
             'bahan_baku',
             'submission.supplier',
             'submission.menu',
             'unit'
-        ])->whereHas('submission', function ($q) use ($kitchenCodes) {
-            $q->whereNotNull('parent_id')
-                ->whereIn('kitchen_id', $kitchenCodes);
+        ])->whereHas('submission', function ($q) {
+            $q->whereNotNull('parent_id');
         });
 
         // Filter Tambahan
@@ -112,10 +98,7 @@ class ReportSalesKitchenController extends Controller
                 $q->whereBetween('tanggal', [$request->from_date, $request->to_date]);
             });
         }
-        if ($request->kitchen_id)
-            $query->whereHas('submission', function ($q) use ($request) {
-                $q->where('kitchen_id', $request->kitchen_id);
-            });
+
         if ($request->supplier_id)
             $query->whereHas('submission', function ($q) use ($request) {
                 $q->where('supplier_id', $request->supplier_id);

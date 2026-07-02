@@ -690,7 +690,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
             Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::post('/keluarkan', 'keluarkanFIFO')->name('keluarkan');
             Route::post('/rekonsiliasi', 'rekonsiliasiFIFO')->name('rekonsiliasi');
-            // Basic CRUD if needed manually
+            Route::get('/mutasi/{id}', 'riwayatMutasi')->name('mutasi');
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{stok}', 'show')->name('show');

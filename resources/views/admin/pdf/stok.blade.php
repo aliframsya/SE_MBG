@@ -59,8 +59,7 @@
                 <tr>
                     <th style="width:5%">No</th>
                     <th style="width:8%">Metode</th>
-                    <th style="width:22%">Bahan Baku</th>
-                    <th style="width:15%">Dapur</th>
+                    <th style="width:25%">Bahan Baku</th>
                     <th style="width:13%" class="text-right">Kuantitas</th>
                     <th style="width:12%">Status</th>
                     <th style="width:13%">Tanggal Masuk</th>
@@ -73,7 +72,6 @@
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $stok->metode_fifo }}</td>
                     <td><strong>{{ $stok->bahanBaku->nama }}</strong></td>
-                    <td>{{ $stok->bahanBaku->kitchen->nama ?? 'Pusat' }}</td>
                     <td class="text-right">{{ (float) $stok->kuantitas }}</td>
                     <td>
                         @if($stok->kuantitas <= 0)

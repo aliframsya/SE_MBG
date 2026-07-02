@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Models\Kitchen;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +15,7 @@ class UserController extends Controller
     // 1. TAMPILKAN HALAMAN USER
     public function index(Request $request)
     {
-        $query = User::with(['kitchens.region', 'roles']);
+        $query = User::with(['roles']);
     
         // SEARCH BY NAME (case insensitive)
         if ($request->filled('search')) {
@@ -33,10 +33,9 @@ class UserController extends Controller
     
         $users = $query->paginate(10)->withQueryString();
     
-        $kitchens = Kitchen::with('region')->get();
         $roles = Role::all();
     
-        return view('setup.user', compact('users', 'kitchens', 'roles'));
+        return view('setup.user', compact('users', 'roles'));
     }
 
     // 2. SIMPAN USER BARU
@@ -46,9 +45,7 @@ class UserController extends Controller
             'name' => 'required|string',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            // Validasi apakah KODE dapur ada di tabel kitchens kolom kode
-            'kitchen_kode' => 'required|array',
-            'kitchen_kode.*' => 'required|exists:kitchens,kode',
+
             // Validasi apakah role ada di tabel roles
             'role' => 'required|exists:roles,name',
         ]);
@@ -62,8 +59,7 @@ class UserController extends Controller
         // Assign Role (Spatie)
         $user->assignRole($request->role);
 
-        // Attach Kitchen (Simpan ke pivot kitchen_user menggunakan kode)
-        $user->kitchens()->attach($request->kitchen_kode);
+
 
         return back()->with('success', 'User berhasil ditambahkan.');
     }
@@ -78,9 +74,7 @@ class UserController extends Controller
             // Validasi unique email kecuali punya user ini sendiri
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
             'password' => 'nullable|string|min:6',
-            // PERBAIKAN: Validasi ke kolom 'kode', bukan 'id'
-            'kitchen_kode' => 'required|array',
-            'kitchen_kode.*' => 'required|exists:kitchens,kode',
+
             'role' => 'required|exists:roles,name',
         ]);
 
@@ -99,11 +93,7 @@ class UserController extends Controller
         // Update Role (Ganti role lama dengan yang baru)
         $user->syncRoles([$request->role]);
 
-        // Update Kitchen (Ganti dapur lama dengan yang baru)
-        // Kita bungkus dalam array [] agar aman
 
-        $user->kitchens()->detach();
-        $user->kitchens()->attach(array_unique($request->kitchen_kode));
 
         return back()->with('success', 'User berhasil diperbarui!');
     }

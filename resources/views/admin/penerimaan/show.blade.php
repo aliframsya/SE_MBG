@@ -18,6 +18,10 @@
                             <td>{{ $penerimaan->purchaseOrder->kode_po }}</td>
                         </tr>
                         <tr>
+                            <th>Supplier</th>
+                            <td>{{ $penerimaan->purchaseOrder->supplier?->nama ?? '-' }}</td>
+                        </tr>
+                        <tr>
                             <th>Tanggal Terima</th>
                             <td>{{ $penerimaan->tanggal_terima->format('d/m/Y') }}</td>
                         </tr>

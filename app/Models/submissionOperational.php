@@ -14,7 +14,6 @@ class submissionOperational extends Model
     protected $fillable = [
         'kode',
         'parent_id',
-        'kitchen_kode',
         'supplier_id',
         'tipe',         // 'pengajuan', 'disetujui'
         'status',       // 'diajukan', 'diproses', 'disetujui', 'ditolak', 'selesai'
@@ -49,10 +48,6 @@ class submissionOperational extends Model
         return $this->belongsTo(Supplier::class, 'supplier_id');
     }
 
-    public function kitchen()
-    {
-        return $this->belongsTo(Kitchen::class, 'kitchen_kode', 'kode');
-    }
 
     public function details()
     {

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kitchen;
+
 use App\Models\Supplier;
 use App\Models\Submission;
 use Illuminate\Support\Facades\DB;
@@ -19,87 +19,32 @@ class DashboardController extends Controller
             return redirect()->route('karyawan.dashboard');
         }
         $month = $request->query('month');
-        $selectedKitchen = $request->get('kitchen', 'all');
-        // ==========================
-        // 1️⃣ Filter Kitchen
-        // ==========================
-        $kitchenIds = $user->hasRole('superadmin')
-            ? null
-            : $this->userKitchenCodes();
 
-        $allKitchens = DB::table('kitchens')
-            ->when($kitchenIds, function ($query) use ($kitchenIds) {
-                return $query->whereIn('id', $kitchenIds);
-            })
-            ->select('id', 'nama')
-            ->get();
         // ==========================
         // 2️⃣ Summary
         // ==========================
-        $summary = $this->getSummary($kitchenIds);
+        $summary = $this->getSummary();
 
         // ==========================
         // 3️⃣ Chart
         // ==========================
-        $monthlyChart = $this->getMonthlySubmission($kitchenIds);
-        $statusChart = $this->getStatusChart($kitchenIds);
-
-        // ==========================
-        // 4️⃣ Recent Data
-        // ==========================
-        $recentActivity = $this->getRecentActivity($user);
-        $topKitchen = $this->getTopKitchenByNominal($kitchenIds, $month);
-
-        // if ($user->hasRole('superadmin')) {
-        //     $topKitchen = $this->getTopKitchenByNominal($kitchenIds);
-        // }
-
-        $topKitchen = $this->getTopKitchenByNominal($kitchenIds, $month);
-        $topBahanBaku = $this->getTopBahanBaku($kitchenIds, $month, $selectedKitchen);
-
-        // array of kitchen ids the user can access (all if superadmin)
-        $userKitchenIds = $kitchenIds === null
-            ? Kitchen::pluck('id')->toArray()
-            : $kitchenIds;
+        $monthlyChart = $this->getMonthlySubmission();
+        $statusChart = $this->getStatusChart();
 
         return view('dashboard', compact(
             'summary',
             'monthlyChart',
-            'statusChart',
-            'allKitchens',
-            'recentActivity',
-            'topKitchen',
-            'topBahanBaku',
-            'userKitchenIds'
+            'statusChart'
         ));
     }
 
-    /* ===================================================== */
-    /* ================= FILTER FUNCTION =================== */
-    /* ===================================================== */
 
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)
-            ->pluck('id')
-            ->toArray();
-    }
-
-    protected function filterKitchen($query, $kitchenIds)
-    {
-        if ($kitchenIds === null) {
-            return $query;
-        }
-
-        return $query->whereIn('kitchen_id', $kitchenIds);
-    }
 
     /* ===================================================== */
     /* ================= SUMMARY =========================== */
     /* ===================================================== */
 
-    protected function getSummary($kitchenIds)
+    protected function getSummary()
     {
         return [
             'total_supplier' => \App\Models\Supplier::count(),
@@ -113,7 +58,7 @@ class DashboardController extends Controller
     /* ================= MONTHLY CHART ===================== */
     /* ===================================================== */
 
-    protected function getMonthlySubmission($kitchenIds)
+    protected function getMonthlySubmission()
     {
         $query = Submission::selectRaw("
                 MONTH(created_at) as month,
@@ -124,7 +69,6 @@ class DashboardController extends Controller
             ->groupBy('month')
             ->orderBy('month');
 
-        $query = $this->filterKitchen($query, $kitchenIds);
 
         $data = $query->pluck('total', 'month')->toArray();
 
@@ -141,7 +85,7 @@ class DashboardController extends Controller
     /* ================= STATUS CHART ====================== */
     /* ===================================================== */
 
-    protected function getStatusChart($kitchenIds)
+    protected function getStatusChart()
     {
         $query = Submission::selectRaw("
                 status,
@@ -153,131 +97,9 @@ class DashboardController extends Controller
             ->whereIn('status', ['diajukan', 'diproses', 'selesai'])
             ->groupBy('status');
 
-        $query = $this->filterKitchen($query, $kitchenIds);
+
 
         return $query->get();
     }
 
-    /* ===================================================== */
-    /* ================= RECENT ACTIVITY =================== */
-    /* ===================================================== */
-
-    protected function getRecentActivity($user)
-    {
-        $query = Submission::with(['kitchen'])
-            ->whereNull('parent_id')
-            ->latest()
-            ->limit(10);
-
-        if (!$user->hasRole(['superadmin','superadminDapur'])) {
-            $kitchenIds = $this->userKitchenCodes();
-            if ($kitchenIds) {
-                $query->whereIn('kitchen_id', $kitchenIds);
-            }
-        }
-
-        return $query->get();
-    }
-
-    protected function getTopKitchenByNominal($kitchenIds, $month = null)
-    {
-        // Hapus Cache::remember sementara untuk testing
-        $query = Submission::query()
-            ->selectRaw("
-                kitchen_id,
-                SUM(total_harga) as total_nominal,
-                COUNT(id) as total_submission
-            ")
-            ->where('status', 'selesai') // Fokus ke status selesai saja dulu
-            ->groupBy('kitchen_id')
-            ->orderByDesc('total_nominal')
-            ->with('kitchen');
-
-        if ($month && $month !== 'all') {
-            $query->whereMonth('created_at', $month)
-                ->whereYear('created_at', now()->year);
-        }
-
-        if ($kitchenIds !== null) {
-            $query->whereIn('kitchen_id', $kitchenIds);
-        }
-
-        return $query->get();
-    }
-
-    protected function getTopBahanBaku($kitchenIds, $month = 'all', $selectedKitchen = 'all')
-    {
-        $user = auth()->user();
-
-        $cacheKey = 'dashboard_top_bahan_' . $user->id . '_' . ($month ?? 'all') . '_' . ($selectedKitchen ?? 'all');
-
-        return Cache::remember($cacheKey, 60, function () use ($kitchenIds, $month, $selectedKitchen, $user) {
-
-            // when superadmin requests "all" kitchens we want to merge bahan baku
-            // records with the same name regardless of id (there may be duplicates)
-            $aggregateByName = $user->hasRole('superadmin') && $selectedKitchen === 'all';
-
-            $baseSelect = $aggregateByName
-                ? "
-                    b.nama as nama_bahan,
-                    SUM(sd.qty_digunakan) as total_qty,
-                    COUNT(sd.id) as total_penggunaan,
-                    GROUP_CONCAT(DISTINCT k.nama SEPARATOR ', ') as daftar_dapur
-                "
-                : "
-                    b.id,
-                    ANY_VALUE(b.nama) as nama_bahan,
-                    SUM(sd.qty_digunakan) as total_qty,
-                    COUNT(sd.id) as total_penggunaan,
-                    GROUP_CONCAT(DISTINCT k.nama SEPARATOR ', ') as daftar_dapur
-                ";
-
-            $query = DB::table('submission_details as sd')
-                ->join('submissions as s', 'sd.submission_id', '=', 's.id')
-                ->join('submissions as parent', 's.parent_id', '=', 'parent.id')
-                ->join('bahan_baku as b', 'sd.bahan_baku_id', '=', 'b.id')
-                ->join('kitchens as k', 's.kitchen_id', '=', 'k.id')
-                ->selectRaw($baseSelect)
-                ->whereNotNull('s.parent_id')
-                ->where('parent.status', 'selesai');
-
-            // group depending on chosen aggregation
-            if ($aggregateByName) {
-                $query->groupBy('b.nama');
-            } else {
-                $query->groupBy('b.id');
-            }
-
-            $query->orderByDesc('total_qty')
-                  ->limit(10);
-
-            // ========================
-            // Filter bulan
-            // ========================
-            if ($month && $month !== 'all') {
-                $query->whereMonth('s.created_at', $month)
-                    ->whereYear('s.created_at', now()->year);
-            }
-
-            // ========================
-            // Filter dapur
-            // ========================
-            if ($user->hasRole('superadmin')) {
-                // superadmin may choose a specific kitchen or "all"
-                if ($selectedKitchen !== 'all') {
-                    $query->where('s.kitchen_id', $selectedKitchen);
-                }
-            } else {
-                // regular users should only see their own kitchens by default
-                // if they picked one of their kitchens explicitly, apply that too
-                if ($selectedKitchen !== 'all' && $kitchenIds !== null && in_array($selectedKitchen, $kitchenIds)) {
-                    $query->where('s.kitchen_id', $selectedKitchen);
-                } elseif ($kitchenIds !== null) {
-                    $query->whereIn('s.kitchen_id', $kitchenIds);
-                }
-            }
-
-            return $query->get();
-        });
-    }
 }

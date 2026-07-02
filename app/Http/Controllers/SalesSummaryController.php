@@ -2,35 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Kitchen;
+
 use App\Models\Submission;
 use Illuminate\Support\Facades\DB;
 
 
 class SalesSummaryController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
 
-    }
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)
-        ->wherehas('submissions', function ($query) {
-            $query->whereDate('tanggal', '<', '2026-04-1');  
-        })
-        ->orderBy('nama')
-        ->get();
         $query = Submission::query()
             ->whereNull('parent_id')
             ->has('children')
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->with([
-                'kitchen',
                 'supplier',
                 'children.details'
             ]);
@@ -60,9 +45,7 @@ class SalesSummaryController extends Controller
         }
 
 
-        if ($request->filled('kitchen_id')) {
-            $query->where('kitchen_id', $request->kitchen_id);
-        }
+
 
          $parents = $query
             ->orderByDesc('tanggal')
@@ -97,7 +80,6 @@ class SalesSummaryController extends Controller
         $totalPersen15 = $collection->sum('persen_15');
 
         return view('report.sales-summary', compact(
-            'kitchens',
             'parents',
             'totalSelisih',
             'totalPersen85',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pembayaran;
 use App\Models\PurchaseOrder;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -15,10 +16,12 @@ class PembayaranController extends Controller
         $query = Pembayaran::with('purchaseOrder.supplier')->orderBy('created_at', 'desc');
 
         if ($request->filled('tanggal_dari')) {
-            $query->whereDate('tanggal_bayar', '>=', $request->tanggal_dari);
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->whereDate('tanggal_po', $request->tanggal_dari);
+            });
         }
         if ($request->filled('tanggal_sampai')) {
-            $query->whereDate('tanggal_bayar', '<=', $request->tanggal_sampai);
+            $query->whereDate('tanggal_bayar', $request->tanggal_sampai);
         }
         if ($request->filled('status')) {
             $query->where('status_bayar', $request->status);
@@ -26,12 +29,31 @@ class PembayaranController extends Controller
         if ($request->filled('metode')) {
             $query->where('metode_bayar', $request->metode);
         }
+        if ($request->filled('supplier_id')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('supplier_id', $request->supplier_id);
+            });
+        }
+        if ($request->filled('kode_po')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('kode_po', 'like', '%' . $request->kode_po . '%');
+            });
+        }
 
         $pembayarans = $query->get();
-        $pendingPOs = PurchaseOrder::where('status', 'dikirim')->doesntHave('pembayaran')->get();
-        $filters = $request->only(['tanggal_dari', 'tanggal_sampai', 'status', 'metode']);
+        $pendingPOs  = PurchaseOrder::where('status', 'dikirim')->doesntHave('pembayaran')->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
+            'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
+            'status'         => $request->status,
+            'metode'         => $request->metode,
+            'supplier_id'    => $request->supplier_id,
+            'kode_po'        => $request->kode_po,
+        ];
 
-        return view('admin.pembayaran.index', compact('pembayarans', 'pendingPOs', 'filters'));
+        $suppliers = Supplier::orderBy('nama', 'asc')->get();
+
+        return view('admin.pembayaran.index', compact('pembayarans', 'pendingPOs', 'filters', 'suppliers'));
     }
 
     public function exportPdf(Request $request)
@@ -39,16 +61,28 @@ class PembayaranController extends Controller
         $query = Pembayaran::with('purchaseOrder.supplier')->orderBy('tanggal_bayar', 'desc');
 
         if ($request->filled('tanggal_dari')) {
-            $query->whereDate('tanggal_bayar', '>=', $request->tanggal_dari);
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->whereDate('tanggal_po', $request->tanggal_dari);
+            });
         }
         if ($request->filled('tanggal_sampai')) {
-            $query->whereDate('tanggal_bayar', '<=', $request->tanggal_sampai);
+            $query->whereDate('tanggal_bayar', $request->tanggal_sampai);
         }
         if ($request->filled('status')) {
             $query->where('status_bayar', $request->status);
         }
         if ($request->filled('metode')) {
             $query->where('metode_bayar', $request->metode);
+        }
+        if ($request->filled('supplier_id')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('supplier_id', $request->supplier_id);
+            });
+        }
+        if ($request->filled('kode_po')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('kode_po', 'like', '%' . $request->kode_po . '%');
+            });
         }
 
         $pembayarans = $query->get();
@@ -57,9 +91,17 @@ class PembayaranController extends Controller
             'tanggal_sampai' => $request->tanggal_sampai,
             'status'         => $request->status,
             'metode'         => $request->metode,
+            'supplier_id'    => $request->supplier_id,
+            'kode_po'        => $request->kode_po,
         ];
 
-        $pdf = Pdf::loadView('admin.pdf.pembayaran', compact('pembayarans', 'filters'))
+        $suppliers = Supplier::all(); // for mapping supplier id to name in PDF if needed
+        $supplier_name = '-';
+        if($request->filled('supplier_id')) {
+            $supplier_name = Supplier::find($request->supplier_id)?->nama ?? '-';
+        }
+
+        $pdf = Pdf::loadView('admin.pdf.pembayaran', compact('pembayarans', 'filters', 'supplier_name'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->download('laporan-pembayaran-' . now()->format('Ymd-His') . '.pdf');

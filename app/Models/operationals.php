@@ -16,13 +16,9 @@ class operationals extends Model
     protected $fillable = [
         'kode',
         'nama',
-        'harga_default',
-        'kitchen_kode'
+        'harga_default'
     ];
 
-    public function kitchen(){
-        return $this->belongsTo(Kitchen::class, 'kitchen_kode', 'kode');
-    }
 
     public function submissionDetails(){
 

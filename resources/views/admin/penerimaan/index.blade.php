@@ -97,7 +97,9 @@
                     <tr>
                         <th>No</th>
                         <th>Kode PO</th>
-                        <th>Tanggal Terima</th>
+                        <th>Supplier</th>
+                        <th>Tanggal Dari</th>
+                        <th>Tanggal Sampai</th>
                         <th>Kondisi</th>
                         <th>Qty Rijek</th>
                         <th>Status QC</th>
@@ -109,6 +111,8 @@
                         <tr>
                             <td>{{ $i + 1 }}</td>
                             <td><strong>{{ $pen->purchaseOrder->kode_po }}</strong></td>
+                            <td>{{ $pen->purchaseOrder->supplier?->nama ?? '-' }}</td>
+                            <td>{{ $pen->purchaseOrder->tanggal_po->format('d/m/Y') }}</td>
                             <td>{{ $pen->tanggal_terima->format('d/m/Y') }}</td>
                             <td>{{ $pen->kondisi_bahan }}</td>
                             <td>{{ $pen->kuantitas_rijek }}</td>
@@ -130,7 +134,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-muted py-3">Belum ada data penerimaan barang.</td></tr>
+                        <tr><td colspan="9" class="text-muted py-3">Belum ada data penerimaan barang.</td></tr>
                     @endforelse
                 </tbody>
             </table>

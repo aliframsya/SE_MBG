@@ -57,11 +57,13 @@
             <thead>
                 <tr>
                     <th style="width:5%">No</th>
-                    <th style="width:17%">Kode PO</th>
-                    <th style="width:17%">Tanggal Terima</th>
-                    <th style="width:22%">Kondisi Bahan</th>
-                    <th style="width:15%" class="text-right">Kuantitas Rijek</th>
-                    <th style="width:14%">Status QC</th>
+                    <th style="width:13%">Kode PO</th>
+                    <th style="width:17%">Supplier</th>
+                    <th style="width:12%">Tanggal Dari</th>
+                    <th style="width:12%">Tanggal Sampai</th>
+                    <th style="width:19%">Kondisi Bahan</th>
+                    <th style="width:10%" class="text-right">Qty Rijek</th>
+                    <th style="width:12%">Status QC</th>
                 </tr>
             </thead>
             <tbody>
@@ -69,6 +71,8 @@
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td><strong>{{ $pen->purchaseOrder->kode_po }}</strong></td>
+                    <td>{{ $pen->purchaseOrder->supplier?->nama ?? '-' }}</td>
+                    <td>{{ $pen->purchaseOrder->tanggal_po->format('d/m/Y') }}</td>
                     <td>{{ $pen->tanggal_terima->format('d/m/Y') }}</td>
                     <td>{{ $pen->kondisi_bahan }}</td>
                     <td class="text-right">{{ $pen->kuantitas_rijek }}</td>
@@ -81,7 +85,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="no-data">Tidak ada data penerimaan barang.</td></tr>
+                                <tr><td colspan="8" class="no-data">Tidak ada data penerimaan barang.</td></tr>
                 @endforelse
             </tbody>
         </table>

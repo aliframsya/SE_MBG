@@ -27,7 +27,11 @@ class PurchaseOrderController extends Controller
         }
 
         $purchaseOrders = $query->get();
-        $filters = $request->only(['tanggal_dari', 'tanggal_sampai', 'status']);
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
+            'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
+            'status'         => $request->status,
+        ];
         return view('admin.po.index', compact('purchaseOrders', 'filters'));
     }
 

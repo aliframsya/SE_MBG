@@ -42,12 +42,14 @@
         <p><strong>Total Data:</strong> {{ $pembayarans->count() }} Pembayaran</p>
     </div>
 
-    @if($filters['tanggal_dari'] || $filters['tanggal_sampai'] || $filters['status'])
+    @if($filters['tanggal_dari'] || $filters['tanggal_sampai'] || $filters['status'] || $filters['supplier_id'] || $filters['kode_po'])
     <div class="filter-info">
         <strong>Filter Aktif:</strong>
-        @if($filters['tanggal_dari']) &nbsp; Dari: <strong>{{ $filters['tanggal_dari'] }}</strong> @endif
-        @if($filters['tanggal_sampai']) &nbsp; Sampai: <strong>{{ $filters['tanggal_sampai'] }}</strong> @endif
+        @if($filters['tanggal_dari']) &nbsp; Dari: <strong>{{ \Carbon\Carbon::parse($filters['tanggal_dari'])->format('d/m/Y') }}</strong> @endif
+        @if($filters['tanggal_sampai']) &nbsp; Sampai: <strong>{{ \Carbon\Carbon::parse($filters['tanggal_sampai'])->format('d/m/Y') }}</strong> @endif
         @if($filters['status']) &nbsp; Status: <strong>{{ strtoupper($filters['status']) }}</strong> @endif
+        @if($filters['supplier_id']) &nbsp; Supplier: <strong>{{ $supplier_name }}</strong> @endif
+        @if($filters['kode_po']) &nbsp; Kode PO: <strong>{{ $filters['kode_po'] }}</strong> @endif
     </div>
     @endif
 
@@ -56,12 +58,13 @@
             <thead>
                 <tr>
                     <th style="width:5%">No</th>
-                    <th style="width:15%">Kode PO</th>
-                    <th style="width:18%">Supplier</th>
-                    <th style="width:15%">Tanggal Bayar</th>
-                    <th style="width:15%">Metode</th>
-                    <th style="width:18%" class="text-right">Jumlah Bayar</th>
-                    <th style="width:14%">Status</th>
+                    <th style="width:14%">Kode PO</th>
+                    <th style="width:17%">Supplier</th>
+                    <th style="width:12%">Tanggal Dari</th>
+                    <th style="width:12%">Tanggal Sampai</th>
+                    <th style="width:13%">Metode</th>
+                    <th style="width:15%" class="text-right">Jumlah Bayar</th>
+                    <th style="width:12%">Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -70,6 +73,7 @@
                     <td>{{ $i + 1 }}</td>
                     <td><strong>{{ $pem->purchaseOrder->kode_po }}</strong></td>
                     <td>{{ $pem->purchaseOrder->supplier?->nama ?? '-' }}</td>
+                    <td>{{ $pem->purchaseOrder->tanggal_po->format('d/m/Y') }}</td>
                     <td>{{ $pem->tanggal_bayar->format('d/m/Y') }}</td>
                     <td>{{ $pem->metode_bayar }}</td>
                     <td class="text-right">Rp {{ number_format($pem->jumlah_bayar, 0, ',', '.') }}</td>
@@ -80,7 +84,7 @@
                     </td>
                 </tr>
                 @empty
-                                <tr><td colspan="7" class="no-data">Tidak ada data pembayaran.</td></tr>
+                                <tr><td colspan="8" class="no-data">Tidak ada data pembayaran.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -12,13 +12,15 @@ class PenerimaanBarangController extends Controller
 {
     public function index(Request $request)
     {
-        $query = PenerimaanBarang::with('purchaseOrder')->orderBy('created_at', 'desc');
+        $query = PenerimaanBarang::with('purchaseOrder.supplier')->orderBy('created_at', 'desc');
 
         if ($request->filled('tanggal_dari')) {
-            $query->whereDate('tanggal_terima', '>=', $request->tanggal_dari);
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->whereDate('tanggal_po', $request->tanggal_dari);
+            });
         }
         if ($request->filled('tanggal_sampai')) {
-            $query->whereDate('tanggal_terima', '<=', $request->tanggal_sampai);
+            $query->whereDate('tanggal_terima', $request->tanggal_sampai);
         }
         if ($request->filled('kondisi')) {
             $query->where('kondisi_bahan', 'like', '%' . $request->kondisi . '%');
@@ -29,20 +31,27 @@ class PenerimaanBarangController extends Controller
 
         $penerimaans = $query->get();
         $pendingPOs  = PurchaseOrder::where('status', 'dikirim')->doesntHave('penerimaan')->get();
-        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'kondisi', 'status_rijek']);
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
+            'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
+            'kondisi'        => $request->kondisi,
+            'status_rijek'   => $request->status_rijek,
+        ];
 
         return view('admin.penerimaan.index', compact('penerimaans', 'pendingPOs', 'filters'));
     }
 
     public function exportPdf(Request $request)
     {
-        $query = PenerimaanBarang::with('purchaseOrder')->orderBy('tanggal_terima', 'desc');
+        $query = PenerimaanBarang::with('purchaseOrder.supplier')->orderBy('tanggal_terima', 'desc');
 
         if ($request->filled('tanggal_dari')) {
-            $query->whereDate('tanggal_terima', '>=', $request->tanggal_dari);
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->whereDate('tanggal_po', $request->tanggal_dari);
+            });
         }
         if ($request->filled('tanggal_sampai')) {
-            $query->whereDate('tanggal_terima', '<=', $request->tanggal_sampai);
+            $query->whereDate('tanggal_terima', $request->tanggal_sampai);
         }
         if ($request->filled('kondisi')) {
             $query->where('kondisi_bahan', 'like', '%' . $request->kondisi . '%');

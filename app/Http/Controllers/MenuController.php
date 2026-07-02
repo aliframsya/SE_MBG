@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HasPerPage;
 use Illuminate\Http\Request;
 use App\Models\Menu;
-use App\Models\Kitchen;
+
 use Illuminate\Support\Facades\Auth;
 
 class MenuController extends Controller
@@ -17,26 +17,7 @@ class MenuController extends Controller
         $user = auth()->user();
         $canManage = $this->canManage();
 
-        $kitchens = $user->kitchens()->get();
-
-        // Default: Ambil semua ID dapur milik user
-        $kitchenIds = $kitchens->pluck('id');
-
-        if ($request->filled('kitchen_kode')) {
-        $selectedKitchen = $kitchens->where('kode', $request->kitchen_kode)->first();
-        
-            if ($selectedKitchen) {
-                // Jika valid, filter hanya untuk ID dapur yang dipilih
-                $kitchenIds = collect([$selectedKitchen->id]);
-            } else {
-                // Jika tidak valid (misal dimanipulasi di URL), kosongkan ID
-                $kitchenIds = collect([]);
-            }
-        }
-
-        $query = Menu::with('kitchen')
-            ->withCount('recipes')
-            ->whereIn('kitchen_id', $kitchenIds);
+        $query = Menu::withCount('recipes');
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -49,11 +30,9 @@ class MenuController extends Controller
         $items = $query->paginate($this->resolvePerPage($request))->withQueryString();
 
         $generatedCodes = [];
-        foreach ($kitchens as $k) {
-            $generatedCodes[$k->id] = $this->generateKode($k->kode);
-        }
+        $generatedCodes[1] = $this->generateKode('K01');
 
-        return view('master.menu', compact('kitchens', 'generatedCodes', 'items', 'canManage'));
+        return view('master.menu', compact('generatedCodes', 'items', 'canManage'));
     }
 
 
@@ -121,23 +100,13 @@ class MenuController extends Controller
 
         $request->validate([
             'nama' => 'required|string|max:255',
-            'kitchen_id' => 'required|exists:kitchens,id' // dapur wajib dipilih
         ]);
 
-        if (!$user->kitchens()->where('kitchens.id', $request->kitchen_id)->exists()) {
-            abort(403, 'Anda tidak memiliki akses ke dapur ini');
-        }
-
-        // Ambil kode dapur dari tabel dapur
-        $kitchen = Kitchen::findOrFail($request->kitchen_id);
-
-        // Generate kode menu
-        $kodeMenu = $this->generateKode($kitchen->kode);
+        $kodeMenu = $this->generateKode('K01');
 
         Menu::create([
             'kode' => $kodeMenu,
             'nama' => $request->nama,
-            'kitchen_id' => $request->kitchen_id,
         ]);
 
         return redirect()
@@ -153,10 +122,6 @@ class MenuController extends Controller
             abort(403, 'Anda tidak memiliki akses untuk menambah data.');
         }
 
-        if (!$user->kitchens()->where('kitchens.id', $request->kitchen_id)->exists()) {
-            abort(403, 'Anda tidak memiliki akses ke dapur ini');
-        }
-
 
 
         $menu = Menu::findOrFail($id);
@@ -167,19 +132,11 @@ class MenuController extends Controller
 
         $request->validate([
             'nama' => 'required|string|max:255',
-            'kitchen_id' => 'required|exists:kitchens,id',
         ]);
 
 
-        // jika dapur berubah → generate ulang kode
-        if ($menu->kitchen_id != $request->kitchen_id) {
-            $kitchen = Kitchen::findOrFail($request->kitchen_id);
-            $menu->kode = $this->generateKode($kitchen->kode);
-        }
-
         $menu->update([
             'nama' => $request->nama,
-            'kitchen_id' => $request->kitchen_id,
         ]);
 
         return redirect()
@@ -201,9 +158,7 @@ class MenuController extends Controller
             return back()->withErrors('Menu tidak bisa dihapus karena sudah terdaftar dalam resep.');
         }
 
-        if (!auth()->user()->kitchens()->where('kitchens.id', $menu->kitchen_id)->exists()) {
-            abort(403);
-        }
+
 
         $menu->delete();
 

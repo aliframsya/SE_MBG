@@ -13,7 +13,7 @@ class StokGudangController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StokGudang::with('bahanBaku.kitchen')->orderBy('tanggal_masuk', 'desc');
+        $query = StokGudang::with('bahanBaku')->orderBy('tanggal_masuk', 'desc');
 
         if ($request->filled('tanggal_dari')) {
             $query->whereDate('tanggal_masuk', '>=', $request->tanggal_dari);
@@ -35,18 +35,22 @@ class StokGudangController extends Controller
         }
 
         $stokGudangs = $query->get();
-        $bahanBakus  = BahanBaku::with('kitchen')->orderBy('nama')->get();
-        $suppliers   = \App\Models\Supplier::with('kitchens')->get();
-        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'lokasi', 'status_stok']);
+        $bahanBakus  = BahanBaku::orderBy('nama')->get();
+        $suppliers   = \App\Models\Supplier::get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
+            'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
+            'lokasi'         => $request->lokasi,
+            'status_stok'    => $request->status_stok,
+        ];
 
-        $bahanBakuDenganStok = BahanBaku::with('kitchen')
-            ->has('stokGudangs')
+        $bahanBakuDenganStok = BahanBaku::has('stokGudangs')
             ->withSum('stokGudangs', 'kuantitas')
             ->get()
             ->filter(fn($item) => $item->stok_gudangs_sum_kuantitas > 0)
             ->sortBy('nama');
 
-        $stokKritis = StokGudang::with('bahanBaku.kitchen')
+        $stokKritis = StokGudang::with('bahanBaku')
             ->where('kuantitas', '>', 0)
             ->where('kuantitas', '<=', 50)
             ->orderBy('kuantitas', 'asc')
@@ -57,7 +61,7 @@ class StokGudangController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $query = StokGudang::with('bahanBaku.kitchen')->orderBy('tanggal_masuk', 'desc');
+        $query = StokGudang::with('bahanBaku')->orderBy('tanggal_masuk', 'desc');
 
         if ($request->filled('tanggal_dari')) {
             $query->whereDate('tanggal_masuk', '>=', $request->tanggal_dari);
@@ -211,5 +215,20 @@ class StokGudangController extends Controller
         $stok->delete();
 
         return redirect()->route('admin.stok.index')->with('success', 'Data stok (lot) berhasil dihapus.');
+    }
+
+    public function riwayatMutasi($bahanBakuId)
+    {
+        $mutasi = \App\Models\StokMutasi::where('bahan_baku_id', $bahanBakuId)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+            
+        $bahanBaku = \App\Models\BahanBaku::findOrFail($bahanBakuId);
+        
+        return response()->json([
+            'bahan_baku' => $bahanBaku->nama,
+            'mutasi' => $mutasi
+        ]);
     }
 }

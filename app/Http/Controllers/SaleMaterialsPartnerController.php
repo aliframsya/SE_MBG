@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Sells;
-use App\Models\Kitchen;
+
 use App\Models\BahanBaku;
 use App\Models\Menu;
 use App\Models\Unit;
@@ -18,18 +18,10 @@ use App\Models\Supplier;
 
 class SaleMaterialsPartnerController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
-
-    }
 
 
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)->orderBy('nama')->get();
         $suppliers = Supplier::all();
         $bahanBakus = BahanBaku::selectRaw('MIN(id) as id, nama')
             ->groupBy('nama')
@@ -40,14 +32,13 @@ class SaleMaterialsPartnerController extends Controller
             ->get();
         $query = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.bahan_baku',
             'details.unit'
         ])
             ->whereNotNull('parent_id')
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->where(function ($q) use ($request) {
                 $q->where(function ($q2) {
                     $q2->where('status', 'diproses')
@@ -67,9 +58,7 @@ class SaleMaterialsPartnerController extends Controller
 
                     });
                 }
-                if ($request->filled('kitchen_id')) {
-                    $q->where('kitchen_id', $request->kitchen_id);
-                }
+
                 if ($request->filled('supplier_id')) {
                     $q->where('supplier_id', $request->supplier_id);
                 }
@@ -91,13 +80,12 @@ class SaleMaterialsPartnerController extends Controller
             return $submission->details->sum('subtotal_mitra');
         });
 
-        return view('transaction.sale-materials-partner', compact('submissions', 'kitchens', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
+        return view('transaction.sale-materials-partner', compact('submissions', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
     }
 
-    public function getBahanByKitchen(Kitchen $kitchen)
+    public function getBahan()
     {
-        $bahanBaku = BahanBaku::where('kitchen_id', $kitchen->id)
-            ->select('id', 'nama', 'kitchen_id')
+        $bahanBaku = BahanBaku::select('id', 'nama')
             ->get()
             ->map(function ($item) {
                 return [
@@ -113,11 +101,10 @@ class SaleMaterialsPartnerController extends Controller
 
     public function printInvoice($kode)
     {
-        $kitchensCodes = $this->userKitchenCodes();
         // Ambil submission berdasarkan kode
         $submission = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.bahan_baku',
@@ -125,7 +112,6 @@ class SaleMaterialsPartnerController extends Controller
         ])
             ->onlyChild()
             ->where('kode', $kode)
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->where('status', 'diproses')
             ->first();
 

@@ -31,21 +31,21 @@
         <div class="card-body">
             <form method="GET" action="{{ route('admin.pembayaran.index') }}" id="filterForm">
                 <div class="row align-items-end">
-                    <div class="col-md-2">
+                    <div class="col-md-2 mb-2">
                         <div class="form-group mb-0">
-                            <label class="small font-weight-bold">Tanggal Dari</label>
+                            <label class="small font-weight-bold">Tanggal Dari (PO)</label>
                             <input type="date" name="tanggal_dari" class="form-control form-control-sm"
                                    value="{{ $filters['tanggal_dari'] ?? '' }}">
                         </div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 mb-2">
                         <div class="form-group mb-0">
-                            <label class="small font-weight-bold">Tanggal Sampai</label>
+                            <label class="small font-weight-bold">Tanggal Sampai (Bayar)</label>
                             <input type="date" name="tanggal_sampai" class="form-control form-control-sm"
                                    value="{{ $filters['tanggal_sampai'] ?? '' }}">
                         </div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 mb-2">
                         <div class="form-group mb-0">
                             <label class="small font-weight-bold">Status</label>
                             <select name="status" class="form-control form-control-sm">
@@ -55,14 +55,26 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 mb-2">
                         <div class="form-group mb-0">
-                            <label class="small font-weight-bold">Metode Bayar</label>
-                            <input type="text" name="metode" class="form-control form-control-sm"
-                                   placeholder="Transfer, Cash..." value="{{ $filters['metode'] ?? '' }}">
+                            <label class="small font-weight-bold">Supplier</label>
+                            <select name="supplier_id" class="form-control form-control-sm select2">
+                                <option value="">-- Semua Supplier --</option>
+                                @foreach($suppliers as $sup)
+                                    <option value="{{ $sup->id }}" {{ ($filters['supplier_id'] ?? '') == $sup->id ? 'selected' : '' }}>{{ $sup->nama }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-2 mb-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Kode PO</label>
+                            <input type="text" name="kode_po" class="form-control form-control-sm"
+                                   placeholder="Cari PO..." value="{{ $filters['kode_po'] ?? '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-12 text-right">
                         <button type="submit" class="btn btn-primary btn-sm">
                             <i class="fas fa-search"></i> Filter
                         </button>
@@ -98,7 +110,8 @@
                         <th>No</th>
                         <th>Kode PO</th>
                         <th>Supplier</th>
-                        <th>Tanggal Bayar</th>
+                        <th>Tanggal Dari</th>
+                        <th>Tanggal Sampai</th>
                         <th>Metode</th>
                         <th>Jumlah (Rp)</th>
                         <th>Status</th>
@@ -111,6 +124,7 @@
                             <td>{{ $i + 1 }}</td>
                             <td><strong>{{ $pem->purchaseOrder->kode_po }}</strong></td>
                             <td>{{ $pem->purchaseOrder->supplier?->nama ?? '-' }}</td>
+                            <td>{{ $pem->purchaseOrder->tanggal_po->format('d/m/Y') }}</td>
                             <td>{{ $pem->tanggal_bayar->format('d/m/Y') }}</td>
                             <td>{{ $pem->metode_bayar }}</td>
                             <td>Rp {{ number_format($pem->jumlah_bayar, 0, ',', '.') }}</td>
@@ -138,7 +152,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-muted py-3">Belum ada data pembayaran.</td></tr>
+                        <tr><td colspan="9" class="text-muted py-3">Tidak ada data pembayaran.</td></tr>
                     @endforelse
                 </tbody>
             </table>

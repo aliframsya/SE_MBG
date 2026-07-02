@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Sells;
-use App\Models\Kitchen;
+
 use App\Models\BahanBaku;
 use App\Models\Unit;
 use App\Models\Submission;
@@ -18,39 +18,27 @@ use App\Models\Menu;
 
 class ReportSalesProfitController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
-    }
 
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-
         // Data Dropdown
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)->orderBy('nama')->get();
         $suppliers = Supplier::all();
         $bahanBakus = BahanBaku::select('nama')->distinct()->orderBy('nama')->get();
-        $menuQuery = Menu::whereIn('kitchen_id', $kitchensCodes);
+        $menuQuery = Menu::query();
 
-        if ($request->filled('kitchen_id')) {
-            $menuQuery->where('kitchen_id', $request->kitchen_id);
-        }
 
         $menus = $menuQuery->orderBy('nama')->get();
 
         // 1. Query Dasar & Relasi
         $query = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.bahan_baku',
             'details.unit'
         ])
-            ->whereNotNull('parent_id')
-            ->whereIn('kitchen_id', $kitchensCodes);
+            ->whereNotNull('parent_id');
 
         // 2. Filter Status & Tipe (Wajib ada)
         $query->where(function ($q) {
@@ -70,10 +58,6 @@ class ReportSalesProfitController extends Controller
             });
         }
 
-        // 4. Filter Dropdown (Langsung ke kolom di tabel submissions)
-        if ($request->filled('kitchen_id')) {
-            $query->where('kitchen_id', $request->kitchen_id);
-        }
 
         if ($request->filled('supplier_id')) {
             $query->where('supplier_id', $request->supplier_id);
@@ -89,13 +73,12 @@ class ReportSalesProfitController extends Controller
         // Kalkulasi total
         $totalPageSubtotal = $submissions->sum('selisih');
 
-        return view('report.sales-profit', compact('submissions', 'kitchens', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
+        return view('report.sales-profit', compact('submissions', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
     }
 
-    public function getBahanByKitchen(Kitchen $kitchen)
+    public function getBahan()
     {
-        $bahanBaku = BahanBaku::where('kitchen_id', $kitchen->id)
-            ->select('id', 'nama', 'kitchen_id')
+        $bahanBaku = BahanBaku::select('id', 'nama')
             ->get()
             ->map(function ($item) {
                 return [
@@ -124,8 +107,6 @@ class ReportSalesProfitController extends Controller
                 'id' => $submission->id,
                 'kode' => $submission->kode,
                 'tanggal' => $submission->tanggal,
-                'kitchen_id' => $submission->kitchen_id,
-                'kitchen_nama' => $submission->kitchen->nama,
             ],
             'details' => $details->map(function ($detail) {
                 $bahanBakuNama = $detail->bahan_baku?->nama ?? '-';
@@ -153,11 +134,10 @@ class ReportSalesProfitController extends Controller
 
     public function printInvoice($kode)
     {
-        $kitchensCodes = $this->userKitchenCodes();
         // Ambil submission berdasarkan kode
         $submission = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.bahan_baku',
@@ -165,7 +145,6 @@ class ReportSalesProfitController extends Controller
         ])
             ->onlyChild()
             ->where('kode', $kode)
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->where('status', 'diproses')
             ->first();
 

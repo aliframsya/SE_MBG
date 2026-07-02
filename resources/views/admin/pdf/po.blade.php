@@ -65,12 +65,13 @@
             <thead>
                 <tr>
                     <th style="width:5%">No</th>
-                    <th style="width:15%">Kode PO</th>
-                    <th style="width:20%">Supplier</th>
-                    <th style="width:15%">Tanggal PO</th>
-                    <th style="width:18%" class="text-right">Total Harga</th>
+                    <th style="width:13%">Kode PO</th>
+                    <th style="width:17%">Supplier</th>
+                    <th style="width:12%">Tanggal Dari</th>
+                    <th style="width:12%">Tanggal Sampai</th>
+                    <th style="width:16%" class="text-right">Total Harga</th>
                     <th style="width:12%">Status</th>
-                    <th style="width:15%">Item</th>
+                    <th style="width:13%">Item</th>
                 </tr>
             </thead>
             <tbody>
@@ -80,6 +81,7 @@
                     <td><strong>{{ $po->kode_po }}</strong></td>
                     <td>{{ $po->supplier?->nama ?? '-' }}</td>
                     <td>{{ $po->tanggal_po->format('d/m/Y') }}</td>
+                    <td>{{ $po->tanggal_pengiriman ? $po->tanggal_pengiriman->format('d/m/Y') : '-' }}</td>
                     <td class="text-right">Rp {{ number_format($po->total_harga, 0, ',', '.') }}</td>
                     <td>
                         @php
@@ -90,7 +92,7 @@
                     <td>{{ $po->details->count() }} item</td>
                 </tr>
                 @empty
-                <tr><td colspan="7" class="no-data">Tidak ada data Purchase Order.</td></tr>
+                <tr><td colspan="8" class="no-data">Tidak ada data Purchase Order.</td></tr>
                 @endforelse
             </tbody>
         </table>

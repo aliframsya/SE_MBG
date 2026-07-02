@@ -26,7 +26,12 @@ class DistribusiController extends Controller
         }
 
         $distribusis = $query->get();
-        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'sekolah', 'driver']);
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
+            'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
+            'sekolah'        => $request->sekolah,
+            'driver'         => $request->driver,
+        ];
 
         return view('admin.distribusi.index', compact('distribusis', 'filters'));
     }

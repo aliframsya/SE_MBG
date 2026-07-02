@@ -97,6 +97,7 @@
                         <th>Kode PO</th>
                         <th>Supplier</th>
                         <th>Tanggal PO</th>
+                        <th>Tanggal Pengiriman</th>
                         <th>Total Harga</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -109,6 +110,7 @@
                             <td><strong>{{ $po->kode_po }}</strong></td>
                             <td>{{ $po->supplier?->nama ?? '-' }}</td>
                             <td>{{ $po->tanggal_po->format('d/m/Y') }}</td>
+                            <td>{{ $po->tanggal_pengiriman ? $po->tanggal_pengiriman->format('d/m/Y') : '-' }}</td>
                             <td>Rp {{ number_format($po->total_harga, 0, ',', '.') }}</td>
                             <td>
                                 @php
@@ -157,7 +159,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-muted py-3">Tidak ada Purchase Order.</td></tr>
+                        <tr><td colspan="8" class="text-muted py-3">Tidak ada Purchase Order.</td></tr>
                     @endforelse
                 </tbody>
             </table>

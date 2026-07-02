@@ -17,7 +17,6 @@ class Submission extends Model
         'kode',
         'tanggal',
         'tanggal_digunakan',
-        'kitchen_id',
         'menu_id',
         'porsi_besar',
         'porsi_kecil',
@@ -36,10 +35,6 @@ class Submission extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function kitchen()
-    {
-        return $this->belongsTo(Kitchen::class, 'kitchen_id', 'id');
-    }
 
     public function menu()
     {
