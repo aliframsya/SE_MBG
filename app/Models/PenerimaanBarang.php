@@ -69,8 +69,7 @@ class PenerimaanBarang extends Model
                 $detail->kuantitas_diterima = $qtyDiterima;
                 $detail->save();
 
-                // Update stock in BahanBaku table (both stok and qty)
-                $bahan->stok += $qtyDiterima;
+                // Update stock in BahanBaku table
                 $bahan->qty += $qtyDiterima;
                 $bahan->save();
 
@@ -115,11 +114,10 @@ class PenerimaanBarang extends Model
             }
         }
 
-        // Sync bahan_baku.stok with FIFO totals
+            // Sync bahan_baku.qty with FIFO totals
         $bahanBakus = BahanBaku::all();
         foreach ($bahanBakus as $bahan) {
             $totalFifo = StokGudang::where('bahan_baku_id', $bahan->id)->sum('kuantitas');
-            $bahan->stok = $totalFifo;
             $bahan->qty = $totalFifo;
             $bahan->save();
         }

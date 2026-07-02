@@ -11,25 +11,56 @@
 @endsection
 
 @section('content')
-<div class="row mb-3">
-    <div class="col-md-6">
+<div class="row mb-3 align-items-end">
+    <div class="col-md-3">
         @can('master.supplier.create')
         <x-button-add idTarget="#modalAddSupplier" text="Tambah Supplier" />
         @endcan
     </div>
-    <div class="col-md-6">
-        <form action="{{ route('master.supplier.index') }}" method="GET">
-            <div class="input-group">
-                <input type="text" name="search" class="form-control" 
-                        placeholder="Cari nama supplier atau kode..." 
-                        value="{{ request('search') }}">
-                <div class="input-group-append">
-                    <button class="btn btn-primary" type="submit">
-                        <i class="fa fa-search"></i>
-                    </button>
-                    @if(request('search'))
-                        <a href="{{ route('master.supplier.index') }}" class="btn btn-danger">
-                            <i class="fa fa-times"></i>
+
+    {{-- Filter Form --}}
+    <div class="col-md-9">
+        <form action="{{ route('master.supplier.index') }}" method="GET" id="filterSupplierForm">
+            <div class="row g-2">
+                {{-- Search --}}
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <input type="text" name="search" class="form-control"
+                               placeholder="Cari nama supplier atau kode..."
+                               value="{{ request('search') }}">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fa fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Filter Produk --}}
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-info text-white">
+                                <i class="fa fa-filter"></i>&nbsp;Produk
+                            </span>
+                        </div>
+                        <select name="filter_produk" class="form-control" onchange="this.form.submit()">
+                            <option value="">-- Semua Produk --</option>
+                            @foreach($bahanBakus as $bb)
+                                <option value="{{ $bb->nama }}"
+                                    {{ request('filter_produk') === $bb->nama ? 'selected' : '' }}>
+                                    {{ $bb->nama }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Reset Button --}}
+                <div class="col-md-2">
+                    @if(request('search') || request('filter_produk'))
+                        <a href="{{ route('master.supplier.index') }}" class="btn btn-danger btn-block">
+                            <i class="fa fa-times"></i> Reset
                         </a>
                     @endif
                 </div>
@@ -37,6 +68,26 @@
         </form>
     </div>
 </div>
+
+{{-- Active Filter Badge --}}
+@if(request('filter_produk'))
+<div class="row mb-2">
+    <div class="col-12">
+        <div class="alert alert-info alert-dismissible py-2 mb-0" role="alert">
+            <i class="fa fa-info-circle"></i>
+            Menampilkan supplier yang menjual produk:
+            <strong class="badge badge-info ml-1" style="font-size: 0.9em;">
+                {{ request('filter_produk') }}
+            </strong>
+            <a href="{{ route('master.supplier.index', array_merge(request()->except('filter_produk'))) }}"
+               class="close" style="font-size: 1rem; line-height: 1.5;">
+                <span>&times;</span>
+            </a>
+        </div>
+    </div>
+</div>
+@endif
+
 
     <x-notification-pop-up />
 
@@ -69,7 +120,19 @@
                             <td>{{ $suppliers->firstItem() + $index }}</td>
                             <td>{{ $supplier->kode }}</td>
                             <td>{{ $supplier->nama }}</td>
-                            <td>{{ $supplier->kategori }}</td>
+                            <td>
+                                @php
+                                    $kategoriBadges = array_filter(array_map('trim', explode(',', $supplier->kategori ?? '')));
+                                @endphp
+                                @forelse($kategoriBadges as $produk)
+                                    <span class="badge {{ (request('filter_produk') && strtolower(trim(request('filter_produk'))) === strtolower(trim($produk))) ? 'badge-warning' : 'badge-secondary' }} mb-1"
+                                          style="font-size: 0.78em;">
+                                        {{ trim($produk) }}
+                                    </span>
+                                @empty
+                                    <span class="text-muted small">-</span>
+                                @endforelse
+                            </td>
                             <td class="text-wrap text-break">{{ $supplier->alamat }}</td>
                             <td>
                                 @foreach ($supplier->kitchens as $kitchen)

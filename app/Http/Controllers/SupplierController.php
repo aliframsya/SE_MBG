@@ -36,10 +36,11 @@ class SupplierController extends Controller
         // 2. Definisikan siapa yang boleh HAPUS data (Hanya Superadmin)
         $canDelete = $user->hasRole('superadmin');
 
-        $search = $request->input('search');
+        $search        = $request->input('search');
+        $filterProduk  = $request->input('filter_produk'); // filter produk/bahan baku
 
         $userKitchenKode = $user->kitchens()->pluck('kode');
-        
+
         $suppliers = Supplier::with('kitchens')
             ->whereHas('kitchens', function ($q) use ($userKitchenKode) {
                 $q->whereIn('kitchens.kode', $userKitchenKode);
@@ -47,9 +48,13 @@ class SupplierController extends Controller
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('nama', 'LIKE', "%{$search}%")
-                    ->orWhere('kode', 'LIKE', "%{$search}%")
-                    ->orWhere('alamat', 'LIKE', "%{$search}%");
+                      ->orWhere('kode', 'LIKE', "%{$search}%")
+                      ->orWhere('alamat', 'LIKE', "%{$search}%");
                 });
+            })
+            ->when($filterProduk, function ($query) use ($filterProduk) {
+                // Filter supplier yang menjual produk/bahan baku yang dipilih
+                $query->where('kategori', 'LIKE', "%{$filterProduk}%");
             })
             ->orderBy('suppliers.id')
             ->paginate($this->resolvePerPage($request))
@@ -58,10 +63,14 @@ class SupplierController extends Controller
         $kitchens = Kitchen::whereIn('kode', $userKitchenKode)->get();
         $kodeBaru = $this->generateKode();
 
-        $canManage = $this->canManage();
+        $canManage  = $this->canManage();
         $bahanBakus = \App\Models\BahanBaku::select('nama')->distinct()->orderBy('nama')->get();
 
-        return view('master.supplier', compact('suppliers', 'kitchens', 'kodeBaru', 'canManage','canCreate', 'canDelete', 'bahanBakus'));
+        return view('master.supplier', compact(
+            'suppliers', 'kitchens', 'kodeBaru',
+            'canManage', 'canCreate', 'canDelete',
+            'bahanBakus', 'filterProduk'
+        ));
     }
 
 

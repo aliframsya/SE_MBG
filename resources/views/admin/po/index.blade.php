@@ -7,14 +7,86 @@
 @stop
 
 @section('content')
+    <div class="row mb-3 align-items-end">
+        <div class="col-md-3">
+            <a href="{{ route('admin.po.create') }}" class="btn btn-primary btn-block">
+                <i class="fas fa-plus"></i> Buat PO Baru
+            </a>
+        </div>
+
+        {{-- Filter Form --}}
+        <div class="col-md-9">
+            <form action="{{ route('admin.po.index') }}" method="GET" id="filterPOForm">
+                <div class="row g-2">
+                    {{-- Search --}}
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <input type="text" name="search" class="form-control"
+                                   placeholder="Cari kode PO atau nama supplier..."
+                                   value="{{ request('search') }}">
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fa fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Filter Produk --}}
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-info text-white">
+                                    <i class="fa fa-filter"></i>&nbsp;Produk
+                                </span>
+                            </div>
+                            <select name="filter_produk" class="form-control" onchange="this.form.submit()">
+                                <option value="">-- Semua Produk --</option>
+                                @foreach($bahanBakus as $bb)
+                                    <option value="{{ $bb->nama }}"
+                                        {{ request('filter_produk') === $bb->nama ? 'selected' : '' }}>
+                                        {{ $bb->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    {{-- Reset Button --}}
+                    <div class="col-md-2">
+                        @if(request('search') || request('filter_produk'))
+                            <a href="{{ route('admin.po.index') }}" class="btn btn-danger btn-block">
+                                <i class="fa fa-times"></i> Reset
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Active Filter Badge --}}
+    @if(request('filter_produk'))
+    <div class="row mb-2">
+        <div class="col-12">
+            <div class="alert alert-info alert-dismissible py-2 mb-0" role="alert">
+                <i class="fa fa-info-circle"></i>
+                Menampilkan PO yang mengandung produk:
+                <strong class="badge badge-info ml-1" style="font-size: 0.9em;">
+                    {{ request('filter_produk') }}
+                </strong>
+                <a href="{{ route('admin.po.index', array_merge(request()->except('filter_produk'))) }}"
+                   class="close" style="font-size: 1rem; line-height: 1.5;">
+                   <span>&times;</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">Daftar PO</h3>
-            <div class="card-tools">
-                <a href="{{ route('admin.po.create') }}" class="btn btn-sm btn-primary">
-                    <i class="fas fa-plus"></i> Buat PO Baru
-                </a>
-            </div>
         </div>
         <div class="card-body p-0">
             @if(session('success'))
@@ -33,6 +105,7 @@
                     <tr>
                         <th>Kode PO</th>
                         <th>Supplier</th>
+                        <th>Produk Dipesan</th>
                         <th>Tanggal PO</th>
                         <th>Total Harga</th>
                         <th>Status</th>
@@ -43,7 +116,25 @@
                     @forelse($purchaseOrders as $po)
                         <tr>
                             <td>{{ $po->kode_po }}</td>
-                            <td>{{ $po->supplier?->nama ?? '-' }}</td>
+                            <td>
+                                <strong>{{ $po->supplier?->nama ?? '-' }}</strong>
+                                @if($po->supplier?->kategori)
+                                    <br>
+                                    @foreach(array_filter(array_map('trim', explode(',', $po->supplier->kategori))) as $kat)
+                                        <span class="badge badge-warning" style="font-size:0.7em;">{{ $kat }}</span>
+                                    @endforeach
+                                @endif
+                            </td>
+                            <td style="max-width:200px;">
+                                @forelse($po->details as $d)
+                                    <span class="badge badge-secondary mb-1" style="font-size:0.75em;">
+                                        {{ $d->bahanBaku?->nama ?? 'Terhapus' }}
+                                        <span class="text-white-50">({{ number_format($d->kuantitas_pesan, 0) }})</span>
+                                    </span>
+                                @empty
+                                    <span class="text-muted small">-</span>
+                                @endforelse
+                            </td>
                             <td>{{ $po->tanggal_po->format('d/m/Y') }}</td>
                             <td>Rp {{ number_format($po->total_harga, 0, ',', '.') }}</td>
                             <td>
