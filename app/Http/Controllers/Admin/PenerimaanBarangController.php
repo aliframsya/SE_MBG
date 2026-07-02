@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PenerimaanBarang;
 use App\Models\PurchaseOrder;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -28,6 +29,11 @@ class PenerimaanBarangController extends Controller
         if ($request->filled('status_rijek') && $request->status_rijek !== '') {
             $query->where('status_rijek', (bool) $request->status_rijek);
         }
+        if ($request->filled('supplier_id')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('supplier_id', $request->supplier_id);
+            });
+        }
 
         $penerimaans = $query->get();
         $pendingPOs  = PurchaseOrder::where('status', 'dikirim')->doesntHave('penerimaan')->get();
@@ -36,9 +42,12 @@ class PenerimaanBarangController extends Controller
             'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
             'kondisi'        => $request->kondisi,
             'status_rijek'   => $request->status_rijek,
+            'supplier_id'    => $request->supplier_id,
         ];
+        
+        $suppliers = Supplier::orderBy('nama', 'asc')->get();
 
-        return view('admin.penerimaan.index', compact('penerimaans', 'pendingPOs', 'filters'));
+        return view('admin.penerimaan.index', compact('penerimaans', 'pendingPOs', 'filters', 'suppliers'));
     }
 
     public function exportPdf(Request $request)
@@ -59,6 +68,11 @@ class PenerimaanBarangController extends Controller
         if ($request->filled('status_rijek') && $request->status_rijek !== '') {
             $query->where('status_rijek', (bool) $request->status_rijek);
         }
+        if ($request->filled('supplier_id')) {
+            $query->whereHas('purchaseOrder', function($q) use ($request) {
+                $q->where('supplier_id', $request->supplier_id);
+            });
+        }
 
         $penerimaans = $query->get();
         $filters = [
@@ -66,6 +80,7 @@ class PenerimaanBarangController extends Controller
             'tanggal_sampai' => $request->tanggal_sampai,
             'kondisi'        => $request->kondisi,
             'status_rijek'   => $request->status_rijek,
+            'supplier_id'    => $request->supplier_id,
         ];
 
         $pdf = Pdf::loadView('admin.pdf.penerimaan', compact('penerimaans', 'filters'))

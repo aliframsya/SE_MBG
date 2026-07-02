@@ -25,14 +25,23 @@ class PurchaseOrderController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+        if ($request->filled('kode_po')) {
+            $query->where('kode_po', 'like', '%' . $request->kode_po . '%');
+        }
 
         $purchaseOrders = $query->get();
         $filters = [
             'tanggal_dari'   => $request->tanggal_dari ?? now()->format('Y-m-d'),
             'tanggal_sampai' => $request->tanggal_sampai ?? now()->format('Y-m-d'),
             'status'         => $request->status,
+            'supplier_id'    => $request->supplier_id,
+            'kode_po'        => $request->kode_po,
         ];
-        return view('admin.po.index', compact('purchaseOrders', 'filters'));
+        $suppliers = Supplier::orderBy('nama', 'asc')->get();
+        return view('admin.po.index', compact('purchaseOrders', 'filters', 'suppliers'));
     }
 
     public function exportPdf(Request $request)
@@ -48,15 +57,28 @@ class PurchaseOrderController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+        if ($request->filled('kode_po')) {
+            $query->where('kode_po', 'like', '%' . $request->kode_po . '%');
+        }
 
         $purchaseOrders = $query->get();
         $filters = [
             'tanggal_dari'   => $request->tanggal_dari,
             'tanggal_sampai' => $request->tanggal_sampai,
             'status'         => $request->status,
+            'supplier_id'    => $request->supplier_id,
+            'kode_po'        => $request->kode_po,
         ];
 
-        $pdf = Pdf::loadView('admin.pdf.po', compact('purchaseOrders', 'filters'))
+        $supplier_name = '-';
+        if($request->filled('supplier_id')) {
+            $supplier_name = Supplier::find($request->supplier_id)?->nama ?? '-';
+        }
+
+        $pdf = Pdf::loadView('admin.pdf.po', compact('purchaseOrders', 'filters', 'supplier_name'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->download('laporan-po-' . now()->format('Ymd-His') . '.pdf');

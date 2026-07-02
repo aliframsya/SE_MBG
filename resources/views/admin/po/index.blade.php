@@ -34,14 +34,14 @@
         <div class="card-body">
             <form method="GET" action="{{ route('admin.po.index') }}" id="filterForm">
                 <div class="row align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <div class="form-group mb-0">
                             <label class="small font-weight-bold">Tanggal Dari</label>
                             <input type="date" name="tanggal_dari" class="form-control form-control-sm"
                                    value="{{ $filters['tanggal_dari'] ?? '' }}">
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <div class="form-group mb-0">
                             <label class="small font-weight-bold">Tanggal Sampai</label>
                             <input type="date" name="tanggal_sampai" class="form-control form-control-sm"
@@ -60,7 +60,25 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Supplier</label>
+                            <select name="supplier_id" class="form-control form-control-sm select2">
+                                <option value="">-- Semua Supplier --</option>
+                                @foreach($suppliers as $sup)
+                                    <option value="{{ $sup->id }}" {{ ($filters['supplier_id'] ?? '') == $sup->id ? 'selected' : '' }}>{{ $sup->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Kode PO</label>
+                            <input type="text" name="kode_po" class="form-control form-control-sm"
+                                   placeholder="Cari PO..." value="{{ $filters['kode_po'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-12 text-right mt-3">
                         <button type="submit" class="btn btn-primary btn-sm">
                             <i class="fas fa-search"></i> Filter
                         </button>

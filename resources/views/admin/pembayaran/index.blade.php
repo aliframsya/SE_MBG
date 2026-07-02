@@ -110,8 +110,8 @@
                         <th>No</th>
                         <th>Kode PO</th>
                         <th>Supplier</th>
-                        <th>Tanggal Dari</th>
-                        <th>Tanggal Sampai</th>
+                        <th>Tanggal PO</th>
+                        <th>Tanggal Bayar</th>
                         <th>Metode</th>
                         <th>Jumlah (Rp)</th>
                         <th>Status</th>

@@ -62,7 +62,18 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Supplier</label>
+                            <select name="supplier_id" class="form-control form-control-sm select2">
+                                <option value="">-- Semua Supplier --</option>
+                                @foreach($suppliers as $sup)
+                                    <option value="{{ $sup->id }}" {{ ($filters['supplier_id'] ?? '') == $sup->id ? 'selected' : '' }}>{{ $sup->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-12 text-right mt-3">
                         <button type="submit" class="btn btn-primary btn-sm">
                             <i class="fas fa-search"></i> Filter
                         </button>
@@ -98,8 +109,8 @@
                         <th>No</th>
                         <th>Kode PO</th>
                         <th>Supplier</th>
-                        <th>Tanggal Dari</th>
-                        <th>Tanggal Sampai</th>
+                        <th>Tanggal PO</th>
+                        <th>Tanggal Diterima</th>
                         <th>Kondisi</th>
                         <th>Qty Rijek</th>
                         <th>Status QC</th>
