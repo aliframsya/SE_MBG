@@ -17,11 +17,7 @@ class School extends Model
         'kepala_sekolah',
         'no_telepon',
         'jumlah_siswa',
-        'kitchen_id',
     ];
 
-    public function kitchen()
-    {
-        return $this->belongsTo(Kitchen::class, 'kitchen_id');
-    }
+
 }

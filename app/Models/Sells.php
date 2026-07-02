@@ -19,7 +19,6 @@ class Sells extends Model
         'harga',
         'bobot_jumlah',
         'user_id',
-        'kitchen_id',
         'bahan_baku_id',
         'satuan_id',
         'recipe_bahan_baku_id'
@@ -29,9 +28,6 @@ class Sells extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function kitchen(){
-        return $this->belongsTo(Kitchen::class);
-    }
 
     public function bahanBaku(){
         return $this->belongsTo(BahanBaku::class);

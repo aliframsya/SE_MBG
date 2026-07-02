@@ -17,9 +17,6 @@ class region extends Model
         'kode_region',
     ];
 
-    public function kitchen(){
-        return $this->hasMany(Kitchen::class);
-    }
 
 
 }

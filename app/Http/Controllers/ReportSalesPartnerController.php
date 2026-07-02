@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Kitchen;
+
 use App\Models\SubmissionDetails;
 use App\Models\Supplier;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -12,32 +12,22 @@ use App\Models\BahanBaku;
 
 class ReportSalesPartnerController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
-
-    }
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)->orderBy('nama')->get();
         $suppliers = Supplier::all();
         $bahanBakus = BahanBaku::selectRaw('MIN(id) as id, nama')
             ->groupBy('nama')
             ->get();
 
         $query = SubmissionDetails::with([
-            'submission.kitchen',
+
             'submission.parentSubmission',
             'bahan_baku',
             'submission.supplier',
         ]);
 
-        $query->whereHas('submission', function ($q) use ($kitchensCodes) {
-            $q->whereNotNull('parent_id')
-                ->whereIn('kitchen_id', $kitchensCodes);
+        $query->whereHas('submission', function ($q) {
+            $q->whereNotNull('parent_id');
         });
 
         if ($request->filled('from_date') || $request->filled('to_date')) {
@@ -54,13 +44,7 @@ class ReportSalesPartnerController extends Controller
             });
         }
 
-        if ($request->filled('kitchen_id')) {
-            $query->whereHas(
-                'submission',
-                fn($q) =>
-                $q->where('kitchen_id', $request->kitchen_id)
-            );
-        }
+
         if ($request->filled('supplier_id')) {
             $query->whereHas(
                 'submission',
@@ -100,31 +84,23 @@ class ReportSalesPartnerController extends Controller
 
         $totalPageSubtotal = $reports->sum('subtotal');
 
-        return view('report.sales-partner', compact('kitchens', 'reports', 'suppliers', 'totalPageSubtotal', 'bahanBakus'));
+        return view('report.sales-partner', compact('reports', 'suppliers', 'totalPageSubtotal', 'bahanBakus'));
     }
 
     public function invoice(Request $request)
     {
-        $kitchenCodes = $this->userKitchenCodes();
-        $query = SubmissionDetails::with(['submission.kitchen', 'bahan_baku.unit', 'submission.supplier', 'bahan_baku.unit']);
+        $query = SubmissionDetails::with(['bahan_baku.unit', 'submission.supplier']);
 
         $query->whereHas('submission', function ($q) {
             $q->whereNotNull('parent_id');
         });
 
         if ($request->from_date && $request->to_date) {
-            $query->whereHas('submission', function ($q) use ($kitchenCodes, $request) {
-                $q->whereBetween('tanggal', [$request->from_date, $request->to_date])
-                    ->whereIn('kitchen_id', $kitchenCodes);
-
-            });
-        }
-
-        if ($request->kitchen_id) {
             $query->whereHas('submission', function ($q) use ($request) {
-                $q->where('kitchen_id', $request->kitchen_id);
+                $q->whereBetween('tanggal', [$request->from_date, $request->to_date]);
             });
         }
+
 
         if ($request->supplier_id) {
             $query->whereHas('submission', function ($q) use ($request) {

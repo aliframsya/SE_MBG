@@ -15,34 +15,19 @@ class OperationalApprovalController extends Controller
      * Display a listing of the resource.
      */
 
-    protected function userKitchenCodes()
-    {
-        return auth()->user()->kitchens()->pluck('kode');
-    }
 
     public function index()
     {
-        $user = Auth::user();
-
-        $kitchens = $user->kitchens()
-            ->orderBy('nama')
-            ->get();
-
-        $kitchenCodes = $this->userKitchenCodes();
-
         $submissions = submissionOperational::onlyParent()
             ->pengajuan()
-            ->whereHas('kitchen', function ($q) use ($kitchenCodes) {
-                $q->whereIn('kode', $kitchenCodes);
-            })
-            ->with(['details.operational', 'kitchen', 'supplier'])
+            ->with(['details.operational', 'supplier'])
             // ->orderBy('created_at', 'desc')
             ->latest()
             ->paginate(perPage: 10);
 
-        $suppliers = Supplier::with('kitchens')->orderBy('nama')->get();
+        $suppliers = Supplier::orderBy('nama')->get();
 
-        return view('transaction.operational-approval', compact('submissions', 'suppliers', 'kitchens'));
+        return view('transaction.operational-approval', compact('submissions', 'suppliers'));
     }
 
     /**
@@ -77,7 +62,6 @@ class OperationalApprovalController extends Controller
                 'kode' => $parent->kode . '-' . $childCount,
                 'parent_id' => $parent->id,
                 'tipe' => 'disetujui',
-                'kitchen_kode' => $parent->kitchen_kode,
                 'supplier_id' => $request->supplier_id,
                 'status' => 'disetujui',
                 'tanggal' => now(),
@@ -132,8 +116,7 @@ class OperationalApprovalController extends Controller
     {
         //
         $submission = submissionOperational::with([
-            'details.operational',
-            'kitchen'
+            'details.operational'
         ])->findOrFail($id);
 
         return view('transaction.operational-approval', compact('submission'));
@@ -348,7 +331,6 @@ class OperationalApprovalController extends Controller
     public function invoiceParent($id)
     {
         $parent = submissionOperational::with([
-            'kitchen',
             'children.details.operational',
             'children.supplier'
         ])

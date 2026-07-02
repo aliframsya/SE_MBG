@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Sells;
-use App\Models\Kitchen;
+
 use App\Models\BahanBaku;
 use App\Models\Unit;
 use App\Models\Submission;
@@ -18,17 +18,9 @@ use App\Models\Menu;
 
 class SaleMaterialsKitchenController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        $allowedCodes = auth()->user()->kitchens()->pluck('kode');
-        return Kitchen::whereIn('kode', $allowedCodes)->pluck('id')->toArray();
-    }
 
     public function index(Request $request)
     {
-        $kitchensCodes = $this->userKitchenCodes();
-
-        $kitchens = Kitchen::whereIn('id', $kitchensCodes)->orderBy('nama')->get();
         $suppliers = Supplier::all();
         $bahanBakus = BahanBaku::selectRaw('MIN(id) as id, nama')
             ->groupBy('nama')
@@ -39,14 +31,13 @@ class SaleMaterialsKitchenController extends Controller
 
         $query = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.unit',
             'details.bahan_baku'
         ])
             ->whereNotNull('parent_id')
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->where(function ($q) use ($request) {
                 $q->where(function ($q2) {
                     $q2->where('status', 'diproses')
@@ -64,9 +55,7 @@ class SaleMaterialsKitchenController extends Controller
                     }
                 });
 
-                if ($request->filled('kitchen_id')) {
-                    $q->where('kitchen_id', $request->kitchen_id);
-                }
+
                 if ($request->filled('supplier_id')) {
                     $q->where('supplier_id', $request->supplier_id);
                 }
@@ -88,13 +77,12 @@ class SaleMaterialsKitchenController extends Controller
             return $submission->details->sum('subtotal_dapur');
         });
 
-        return view('transaction.sale-materials-kitchen', compact('submissions', 'kitchens', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
+        return view('transaction.sale-materials-kitchen', compact('submissions', 'suppliers', 'totalPageSubtotal', 'bahanBakus', 'menus'));
     }
 
-    public function getBahanByKitchen(Kitchen $kitchen)
+    public function getBahan()
     {
-        $bahanBaku = BahanBaku::where('kitchen_id', $kitchen->id)
-            ->select('id', 'nama', 'kitchen_id')
+        $bahanBaku = BahanBaku::select('id', 'nama')
             ->get()
             ->map(function ($item) {
                 return [
@@ -109,15 +97,13 @@ class SaleMaterialsKitchenController extends Controller
     public function getSubmissionDetails(Submission $submission)
     {
         // Load relasi unit dan bahan baku
-        $submission->load(['details.unit', 'details.bahan_baku', 'kitchen']);
+        $submission->load(['details.unit', 'details.bahan_baku']);
 
         return response()->json([
             'submission' => [
                 'id' => $submission->id,
                 'kode' => $submission->kode,
                 'tanggal' => $submission->tanggal,
-                'kitchen_id' => $submission->kitchen_id,
-                'kitchen_nama' => $submission->kitchen->nama,
             ],
             'details' => $submission->details->map(function ($detail) {
                 return [
@@ -135,11 +121,10 @@ class SaleMaterialsKitchenController extends Controller
 
     public function printInvoice($kode)
     {
-        $kitchensCodes = $this->userKitchenCodes();
         // Ambil submission berdasarkan kode
         $submission = Submission::with([
             'parentSubmission',
-            'kitchen',
+
             'menu',
             'supplier',
             'details.unit',
@@ -147,7 +132,6 @@ class SaleMaterialsKitchenController extends Controller
         ])
             ->onlyChild()
             ->where('kode', $kode)
-            ->whereIn('kitchen_id', $kitchensCodes)
             ->where('status', 'diproses')
             ->first();
 

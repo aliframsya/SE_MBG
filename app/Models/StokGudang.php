@@ -59,6 +59,15 @@ class StokGudang extends Model
             $bahan->qty = max(0, $bahan->qty - $jumlah);
             $bahan->save();
         }
+
+        // Log into StokMutasi
+        StokMutasi::create([
+            'bahan_baku_id' => $bahanBakuId,
+            'jenis' => 'keluar',
+            'jumlah' => $jumlah,
+            'keterangan' => 'Pengeluaran Stok (Metode FIFO)',
+            'tanggal' => now(),
+        ]);
     }
 
     public static function cekStokTersedia(int $bahanBakuId): float
@@ -78,12 +87,21 @@ class StokGudang extends Model
             // Adjust the latest lot or add a reconciliation lot
             if ($actualStock > $fifoStock) {
                 // Add lot
+                $qtyDiff = $actualStock - $fifoStock;
                 self::create([
                     'bahan_baku_id' => $bahanBakuId,
                     'tanggal_masuk' => now()->toDateString(),
-                    'kuantitas' => $actualStock - $fifoStock,
+                    'kuantitas' => $qtyDiff,
                     'lokasi_gudang' => 'Realisasi Penyesuaian',
                     'metode_fifo' => 'FIFO',
+                ]);
+
+                StokMutasi::create([
+                    'bahan_baku_id' => $bahanBakuId,
+                    'jenis' => 'masuk',
+                    'jumlah' => $qtyDiff,
+                    'keterangan' => 'Penyesuaian (Rekonsiliasi) - Penambahan',
+                    'tanggal' => now(),
                 ]);
             } else {
                 // Deduct from newest lots down
@@ -94,6 +112,7 @@ class StokGudang extends Model
                     ->get();
 
                 $toDeduct = $fifoStock - $actualStock;
+                $originalDeduct = $toDeduct;
                 foreach ($lots as $lot) {
                     if ($toDeduct <= 0) break;
                     if ($lot->kuantitas >= $toDeduct) {
@@ -106,6 +125,14 @@ class StokGudang extends Model
                         $lot->save();
                     }
                 }
+
+                StokMutasi::create([
+                    'bahan_baku_id' => $bahanBakuId,
+                    'jenis' => 'keluar',
+                    'jumlah' => $originalDeduct,
+                    'keterangan' => 'Penyesuaian (Rekonsiliasi) - Pengurangan',
+                    'tanggal' => now(),
+                ]);
             }
         }
     }

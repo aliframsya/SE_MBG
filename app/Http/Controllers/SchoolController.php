@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\School;
-use App\Models\Kitchen;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,9 +12,8 @@ class SchoolController extends Controller
     public function index()
     {
         $canManage = $this->canManage();
-        $schools = School::with('kitchen')->paginate(10);
-        $kitchens = Kitchen::all();
-        return view('master.school.index', compact('schools', 'kitchens', 'canManage'));
+        $schools = School::paginate(10);
+        return view('master.school.index', compact('schools', 'canManage'));
     }
 
     public function store(Request $request)
@@ -31,7 +30,7 @@ class SchoolController extends Controller
             'kepala_sekolah' => 'nullable|string',
             'no_telepon' => 'nullable|string',
             'jumlah_siswa' => 'nullable|integer',
-            'kitchen_id' => 'nullable|exists:kitchens,id',
+
         ]);
 
         School::create([
@@ -42,7 +41,7 @@ class SchoolController extends Controller
             'kepala_sekolah' => $request->kepala_sekolah,
             'no_telepon' => $request->no_telepon,
             'jumlah_siswa' => $request->jumlah_siswa ?? 0,
-            'kitchen_id' => $request->kitchen_id,
+
         ]);
 
         return redirect()->route('master.school.index')->with('success', 'Sekolah berhasil ditambahkan');
@@ -62,7 +61,7 @@ class SchoolController extends Controller
             'kepala_sekolah' => 'nullable|string',
             'no_telepon' => 'nullable|string',
             'jumlah_siswa' => 'nullable|integer',
-            'kitchen_id' => 'nullable|exists:kitchens,id',
+
         ]);
 
         $school = School::findOrFail($id);
@@ -74,7 +73,7 @@ class SchoolController extends Controller
             'kepala_sekolah' => $request->kepala_sekolah,
             'no_telepon' => $request->no_telepon,
             'jumlah_siswa' => $request->jumlah_siswa ?? 0,
-            'kitchen_id' => $request->kitchen_id,
+
         ]);
 
         return redirect()->route('master.school.index')->with('success', 'Sekolah berhasil diperbarui');

@@ -3,17 +3,78 @@
 @section('title', 'Distribusi Lapangan & Sisa Makanan')
 
 @section('content_header')
-    <h1>Distribusi Lapangan & Sisa Makanan (Food Waste)</h1>
+    <h1>Distribusi Lapangan &amp; Sisa Makanan (Food Waste)</h1>
 @stop
 
 @section('content')
     @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
+        <div class="alert alert-success alert-dismissible">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            {{ session('success') }}
+        </div>
     @endif
+
+    {{-- Filter Card --}}
+    <div class="card card-outline card-danger">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-filter mr-1"></i> Filter Laporan Distribusi</h3>
+            <div class="card-tools">
+                <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ route('distribusi.index') }}" id="filterForm">
+                <div class="row align-items-end">
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Tanggal Dari</label>
+                            <input type="date" name="tanggal_dari" class="form-control form-control-sm"
+                                   value="{{ $filters['tanggal_dari'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Tanggal Sampai</label>
+                            <input type="date" name="tanggal_sampai" class="form-control form-control-sm"
+                                   value="{{ $filters['tanggal_sampai'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Nama Sekolah</label>
+                            <input type="text" name="sekolah" class="form-control form-control-sm"
+                                   placeholder="Cari sekolah..." value="{{ $filters['sekolah'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Nama Driver</label>
+                            <input type="text" name="driver" class="form-control form-control-sm"
+                                   placeholder="Cari driver..." value="{{ $filters['driver'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-search"></i> Filter
+                        </button>
+                        <a href="{{ route('distribusi.index') }}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-times"></i> Reset
+                        </a>
+                        <button type="button" class="btn btn-danger btn-sm ml-2" id="btnExportPdf">
+                            <i class="fas fa-file-pdf"></i> Export PDF
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Log Distribusi Makanan</h3>
+            <h3 class="card-title">
+                Log Distribusi Makanan
+                <span class="badge badge-danger ml-2">{{ $distribusis->count() }} data</span>
+            </h3>
             <div class="card-tools">
                 <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modalTambah">
                     <i class="fas fa-plus"></i> Tambah Log Distribusi
@@ -24,6 +85,7 @@
             <table class="table table-bordered table-striped" id="tabel-distribusi">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>Tanggal</th>
                         <th>Sekolah Tujuan</th>
                         <th>Nama Driver</th>
@@ -34,8 +96,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($distribusis as $d)
+                    @foreach($distribusis as $i => $d)
                         <tr>
+                            <td>{{ $i + 1 }}</td>
                             <td>{{ $d->tanggal->format('Y-m-d') }}</td>
                             <td>{{ $d->nama_sekolah }}</td>
                             <td>{{ $d->nama_driver }}</td>
@@ -61,6 +124,12 @@
                 </tbody>
             </table>
         </div>
+        @if($distribusis->count() > 0)
+        <div class="card-footer text-muted small">
+            Total Porsi Dikirim: <strong>{{ number_format($distribusis->sum('jumlah_porsi_dikirim'), 0) }}</strong>
+            &nbsp;|&nbsp; Total Sisa / Waste: <strong>{{ number_format($distribusis->sum('jumlah_sisa_kembali'), 0) }}</strong>
+        </div>
+        @endif
     </div>
 
     <!-- Modal Tambah -->
@@ -70,9 +139,7 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title">Tambah Log Distribusi</h5>
-                    <button type="button" class="close" data-dismiss="modal">
-                        <span>&times;</span>
-                    </button>
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -117,9 +184,7 @@
                 @method('PUT')
                 <div class="modal-header">
                     <h5 class="modal-title">Edit Log Distribusi</h5>
-                    <button type="button" class="close" data-dismiss="modal">
-                        <span>&times;</span>
-                    </button>
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -156,7 +221,7 @@
     </div>
 @stop
 
-@section('js')
+@push('js')
 <script>
     function editDistribusi(data) {
         document.getElementById('formEdit').action = '/distribusi/' + data.id;
@@ -168,5 +233,11 @@
         document.getElementById('edit_keterangan_dibuang').value = data.keterangan_dibuang;
         $('#modalEdit').modal('show');
     }
+
+    document.getElementById('btnExportPdf').addEventListener('click', function () {
+        const form = document.getElementById('filterForm');
+        const params = new URLSearchParams(new FormData(form)).toString();
+        window.open('{{ route("distribusi.export-pdf") }}?' + params, '_blank');
+    });
 </script>
-@stop
+@endpush
