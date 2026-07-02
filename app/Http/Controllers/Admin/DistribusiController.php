@@ -4,13 +4,62 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class DistribusiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $distribusis = \App\Models\Distribusi::orderBy('tanggal', 'desc')->get();
-        return view('admin.distribusi.index', compact('distribusis'));
+        $query = \App\Models\Distribusi::orderBy('tanggal', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('sekolah')) {
+            $query->where('nama_sekolah', 'like', '%' . $request->sekolah . '%');
+        }
+        if ($request->filled('driver')) {
+            $query->where('nama_driver', 'like', '%' . $request->driver . '%');
+        }
+
+        $distribusis = $query->get();
+        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'sekolah', 'driver']);
+
+        return view('admin.distribusi.index', compact('distribusis', 'filters'));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = \App\Models\Distribusi::orderBy('tanggal', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('sekolah')) {
+            $query->where('nama_sekolah', 'like', '%' . $request->sekolah . '%');
+        }
+        if ($request->filled('driver')) {
+            $query->where('nama_driver', 'like', '%' . $request->driver . '%');
+        }
+
+        $distribusis = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'sekolah'        => $request->sekolah,
+            'driver'         => $request->driver,
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.distribusi', compact('distribusis', 'filters'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-distribusi-' . now()->format('Ymd-His') . '.pdf');
     }
 
     public function store(Request $request)

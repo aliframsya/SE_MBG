@@ -6,16 +6,63 @@ use App\Http\Controllers\Controller;
 use App\Models\PenerimaanBarang;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PenerimaanBarangController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $penerimaans = PenerimaanBarang::with('purchaseOrder')->orderBy('created_at', 'desc')->get();
-        // Get POs that need receiving (status = 'dikirim' and no receiving yet)
-        $pendingPOs = PurchaseOrder::where('status', 'dikirim')->doesntHave('penerimaan')->get();
-        
-        return view('admin.penerimaan.index', compact('penerimaans', 'pendingPOs'));
+        $query = PenerimaanBarang::with('purchaseOrder')->orderBy('created_at', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_terima', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_terima', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('kondisi')) {
+            $query->where('kondisi_bahan', 'like', '%' . $request->kondisi . '%');
+        }
+        if ($request->filled('status_rijek') && $request->status_rijek !== '') {
+            $query->where('status_rijek', (bool) $request->status_rijek);
+        }
+
+        $penerimaans = $query->get();
+        $pendingPOs  = PurchaseOrder::where('status', 'dikirim')->doesntHave('penerimaan')->get();
+        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'kondisi', 'status_rijek']);
+
+        return view('admin.penerimaan.index', compact('penerimaans', 'pendingPOs', 'filters'));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = PenerimaanBarang::with('purchaseOrder')->orderBy('tanggal_terima', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_terima', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_terima', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('kondisi')) {
+            $query->where('kondisi_bahan', 'like', '%' . $request->kondisi . '%');
+        }
+        if ($request->filled('status_rijek') && $request->status_rijek !== '') {
+            $query->where('status_rijek', (bool) $request->status_rijek);
+        }
+
+        $penerimaans = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'kondisi'        => $request->kondisi,
+            'status_rijek'   => $request->status_rijek,
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.penerimaan', compact('penerimaans', 'filters'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-penerimaan-' . now()->format('Ymd-His') . '.pdf');
     }
 
     public function create(Request $request)

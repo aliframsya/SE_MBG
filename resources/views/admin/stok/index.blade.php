@@ -48,8 +48,67 @@
         </div>
     @endif
 
+    {{-- Filter Card --}}
+    <div class="card card-outline card-warning">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-filter mr-1"></i> Filter Laporan Stok Gudang</h3>
+            <div class="card-tools">
+                <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ route('admin.stok.index') }}" id="filterForm">
+                <div class="row align-items-end">
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Tanggal Masuk Dari</label>
+                            <input type="date" name="tanggal_dari" class="form-control form-control-sm"
+                                   value="{{ $filters['tanggal_dari'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Tanggal Masuk Sampai</label>
+                            <input type="date" name="tanggal_sampai" class="form-control form-control-sm"
+                                   value="{{ $filters['tanggal_sampai'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Status Stok</label>
+                            <select name="status_stok" class="form-control form-control-sm">
+                                <option value="">-- Semua --</option>
+                                <option value="aman" {{ ($filters['status_stok'] ?? '') == 'aman' ? 'selected' : '' }}>Aman (&gt;50)</option>
+                                <option value="kritis" {{ ($filters['status_stok'] ?? '') == 'kritis' ? 'selected' : '' }}>Kritis (1-50)</option>
+                                <option value="habis" {{ ($filters['status_stok'] ?? '') == 'habis' ? 'selected' : '' }}>Habis (≤0)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-0">
+                            <label class="small font-weight-bold">Lokasi</label>
+                            <input type="text" name="lokasi" class="form-control form-control-sm"
+                                   placeholder="Gudang Utama..." value="{{ $filters['lokasi'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-search"></i> Filter
+                        </button>
+                        <a href="{{ route('admin.stok.index') }}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-times"></i> Reset
+                        </a>
+                        <button type="button" class="btn btn-danger btn-sm ml-2" id="btnExportPdf">
+                            <i class="fas fa-file-pdf"></i> Export PDF
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="row">
-        {{-- Form Keluarkan Bahan (tetap seperti semula) --}}
+        {{-- Form Keluarkan Bahan --}}
         <div class="col-md-6">
             <div class="card card-primary">
                 <div class="card-header"><h3 class="card-title">Keluarkan Bahan (Metode FIFO)</h3></div>
@@ -119,12 +178,16 @@
     {{-- Tabel Lot Stok --}}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Daftar Lot Stok di Gudang</h3>
+            <h3 class="card-title">
+                Daftar Lot Stok di Gudang
+                <span class="badge badge-warning ml-2">{{ $stokGudangs->count() }} lot</span>
+            </h3>
         </div>
         <div class="card-body p-0">
             <table class="table table-striped text-center">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>Metode FIFO (Lot)</th>
                         <th>Bahan Baku</th>
                         <th>Kuantitas Tersisa</th>
@@ -133,8 +196,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($stokGudangs as $stok)
+                    @forelse($stokGudangs as $i => $stok)
                         <tr>
+                            <td>{{ $i + 1 }}</td>
                             <td>{{ $stok->metode_fifo }}</td>
                             <td>{{ $stok->bahanBaku->nama }} <br><small class="text-muted">({{ $stok->bahanBaku->kitchen->nama ?? 'Pusat' }})</small></td>
                             <td>
@@ -150,17 +214,31 @@
                             <td>{{ $stok->lokasi_gudang ?? '-' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">Gudang kosong. Belum ada stok barang. Silahkan input stok dari data penerimaan di atas.</td></tr>
+                        <tr><td colspan="6" class="text-muted py-3">Gudang kosong atau tidak ada data sesuai filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @if($stokGudangs->count() > 0)
+        <div class="card-footer text-muted small">
+            Aman: <strong>{{ $stokGudangs->filter(fn($s) => $s->kuantitas > 50)->count() }}</strong>
+            &nbsp;|&nbsp; Kritis: <strong>{{ $stokGudangs->filter(fn($s) => $s->kuantitas > 0 && $s->kuantitas <= 50)->count() }}</strong>
+            &nbsp;|&nbsp; Habis: <strong>{{ $stokGudangs->filter(fn($s) => $s->kuantitas <= 0)->count() }}</strong>
+        </div>
+        @endif
     </div>
 @stop
 
 @push('js')
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        // PDF Export
+        document.getElementById('btnExportPdf').addEventListener('click', function () {
+            const form = document.getElementById('filterForm');
+            const params = new URLSearchParams(new FormData(form)).toString();
+            window.open('{{ route("admin.stok.export-pdf") }}?' + params, '_blank');
+        });
+
         // Filter Bahan Baku berdasarkan Supplier
         document.querySelectorAll('.supplier-filter').forEach(filter => {
             filter.addEventListener('change', function() {
@@ -169,12 +247,10 @@
                 const selectedOption = this.options[this.selectedIndex];
                 const kategoriStr = selectedOption ? selectedOption.getAttribute('data-kategori') : '';
                 const allowedKategoris = kategoriStr ? kategoriStr.split(',').map(s => s.trim().toLowerCase()) : [];
-                
+
                 const kitchensStr = selectedOption ? selectedOption.getAttribute('data-kitchens') : '[]';
                 let allowedKitchens = [];
-                try {
-                    allowedKitchens = JSON.parse(kitchensStr);
-                } catch(e) {}
+                try { allowedKitchens = JSON.parse(kitchensStr); } catch(e) {}
 
                 const currentVal = targetSelect.value;
                 let valStillValid = false;
@@ -184,12 +260,11 @@
                     const optNama = opt.getAttribute('data-nama');
                     const optKitchen = opt.getAttribute('data-kitchen');
                     if (!optNama) return;
-                    
+
                     const optNamaLower = optNama.trim().toLowerCase();
-                    
                     let isKategoriMatch = allowedKategoris.length === 0 || allowedKategoris.includes(optNamaLower);
                     let isKitchenMatch = allowedKitchens.length === 0 || allowedKitchens.includes(parseInt(optKitchen)) || allowedKitchens.includes(optKitchen);
-                    
+
                     if (selectedOption.value === '' || (isKategoriMatch && isKitchenMatch)) {
                         opt.style.display = '';
                         opt.hidden = false;

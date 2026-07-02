@@ -8,13 +8,54 @@ use App\Models\Supplier;
 use App\Models\BahanBaku;
 use App\Models\DetailPO;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PurchaseOrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $purchaseOrders = PurchaseOrder::with(['supplier', 'details.bahanBaku'])->orderBy('created_at', 'desc')->get();
-        return view('admin.po.index', compact('purchaseOrders'));
+        $query = PurchaseOrder::with(['supplier', 'details.bahanBaku'])->orderBy('created_at', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_po', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_po', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $purchaseOrders = $query->get();
+        $filters = $request->only(['tanggal_dari', 'tanggal_sampai', 'status']);
+        return view('admin.po.index', compact('purchaseOrders', 'filters'));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = PurchaseOrder::with(['supplier', 'details.bahanBaku'])->orderBy('tanggal_po', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_po', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_po', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $purchaseOrders = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'status'         => $request->status,
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.po', compact('purchaseOrders', 'filters'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-po-' . now()->format('Ymd-His') . '.pdf');
     }
 
     public function create()

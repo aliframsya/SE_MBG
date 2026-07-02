@@ -181,6 +181,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         ->controller(\App\Http\Controllers\Admin\DistribusiController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::post('/', 'store')->name('store');
             Route::put('/{id}', 'update')->name('update');
             Route::delete('/{id}', 'destroy')->name('destroy');
@@ -638,6 +639,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         ->controller(\App\Http\Controllers\Admin\PurchaseOrderController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{po}', 'show')->name('show');
@@ -654,6 +656,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         ->controller(\App\Http\Controllers\Admin\PembayaranController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{pembayaran}', 'show')->name('show');
@@ -669,6 +672,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         ->controller(\App\Http\Controllers\Admin\PenerimaanBarangController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{penerimaan}', 'show')->name('show');
@@ -683,6 +687,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         ->controller(\App\Http\Controllers\Admin\StokGudangController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/export-pdf', 'exportPdf')->name('export-pdf');
             Route::post('/keluarkan', 'keluarkanFIFO')->name('keluarkan');
             Route::post('/rekonsiliasi', 'rekonsiliasiFIFO')->name('rekonsiliasi');
             // Basic CRUD if needed manually

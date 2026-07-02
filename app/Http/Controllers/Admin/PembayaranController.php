@@ -6,16 +6,63 @@ use App\Http\Controllers\Controller;
 use App\Models\Pembayaran;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PembayaranController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pembayarans = Pembayaran::with('purchaseOrder')->orderBy('created_at', 'desc')->get();
-        // Get POs that need payment (status = 'dikirim' and no payment yet)
+        $query = Pembayaran::with('purchaseOrder.supplier')->orderBy('created_at', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_bayar', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_bayar', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('status')) {
+            $query->where('status_bayar', $request->status);
+        }
+        if ($request->filled('metode')) {
+            $query->where('metode_bayar', $request->metode);
+        }
+
+        $pembayarans = $query->get();
         $pendingPOs = PurchaseOrder::where('status', 'dikirim')->doesntHave('pembayaran')->get();
-        
-        return view('admin.pembayaran.index', compact('pembayarans', 'pendingPOs'));
+        $filters = $request->only(['tanggal_dari', 'tanggal_sampai', 'status', 'metode']);
+
+        return view('admin.pembayaran.index', compact('pembayarans', 'pendingPOs', 'filters'));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = Pembayaran::with('purchaseOrder.supplier')->orderBy('tanggal_bayar', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_bayar', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_bayar', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('status')) {
+            $query->where('status_bayar', $request->status);
+        }
+        if ($request->filled('metode')) {
+            $query->where('metode_bayar', $request->metode);
+        }
+
+        $pembayarans = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'status'         => $request->status,
+            'metode'         => $request->metode,
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.pembayaran', compact('pembayarans', 'filters'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-pembayaran-' . now()->format('Ymd-His') . '.pdf');
     }
 
     public function create(Request $request)

@@ -7,17 +7,38 @@ use App\Models\StokGudang;
 use App\Models\BahanBaku;
 use App\Models\DetailPO;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class StokGudangController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $stokGudangs = StokGudang::with('bahanBaku.kitchen')->orderBy('tanggal_masuk', 'desc')->get();
-        // Semua bahan baku untuk dropdown rekonsiliasi
-        $bahanBakus = BahanBaku::with('kitchen')->orderBy('nama')->get();
-        $suppliers = \App\Models\Supplier::with('kitchens')->get();
+        $query = StokGudang::with('bahanBaku.kitchen')->orderBy('tanggal_masuk', 'desc');
 
-        // Bahan baku yang punya stok FIFO > 0 (untuk dropdown keluarkan)
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_masuk', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_masuk', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('lokasi')) {
+            $query->where('lokasi_gudang', 'like', '%' . $request->lokasi . '%');
+        }
+        if ($request->filled('status_stok')) {
+            if ($request->status_stok === 'habis') {
+                $query->where('kuantitas', '<=', 0);
+            } elseif ($request->status_stok === 'kritis') {
+                $query->where('kuantitas', '>', 0)->where('kuantitas', '<=', 50);
+            } elseif ($request->status_stok === 'aman') {
+                $query->where('kuantitas', '>', 50);
+            }
+        }
+
+        $stokGudangs = $query->get();
+        $bahanBakus  = BahanBaku::with('kitchen')->orderBy('nama')->get();
+        $suppliers   = \App\Models\Supplier::with('kitchens')->get();
+        $filters     = $request->only(['tanggal_dari', 'tanggal_sampai', 'lokasi', 'status_stok']);
+
         $bahanBakuDenganStok = BahanBaku::with('kitchen')
             ->has('stokGudangs')
             ->withSum('stokGudangs', 'kuantitas')
@@ -25,14 +46,50 @@ class StokGudangController extends Controller
             ->filter(fn($item) => $item->stok_gudangs_sum_kuantitas > 0)
             ->sortBy('nama');
 
-        // Cek stok kritis per lot FIFO (kuantitas > 0 dan ≤ 50)
         $stokKritis = StokGudang::with('bahanBaku.kitchen')
             ->where('kuantitas', '>', 0)
             ->where('kuantitas', '<=', 50)
             ->orderBy('kuantitas', 'asc')
             ->get();
 
-        return view('admin.stok.index', compact('stokGudangs', 'bahanBakus', 'suppliers', 'bahanBakuDenganStok', 'stokKritis'));
+        return view('admin.stok.index', compact('stokGudangs', 'bahanBakus', 'suppliers', 'bahanBakuDenganStok', 'stokKritis', 'filters'));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $query = StokGudang::with('bahanBaku.kitchen')->orderBy('tanggal_masuk', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_masuk', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_masuk', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('lokasi')) {
+            $query->where('lokasi_gudang', 'like', '%' . $request->lokasi . '%');
+        }
+        if ($request->filled('status_stok')) {
+            if ($request->status_stok === 'habis') {
+                $query->where('kuantitas', '<=', 0);
+            } elseif ($request->status_stok === 'kritis') {
+                $query->where('kuantitas', '>', 0)->where('kuantitas', '<=', 50);
+            } elseif ($request->status_stok === 'aman') {
+                $query->where('kuantitas', '>', 50);
+            }
+        }
+
+        $stokGudangs = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'lokasi'         => $request->lokasi,
+            'status_stok'    => $request->status_stok,
+        ];
+
+        $pdf = Pdf::loadView('admin.pdf.stok', compact('stokGudangs', 'filters'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-stok-' . now()->format('Ymd-His') . '.pdf');
     }
 
     public function keluarkanFIFO(Request $request)
