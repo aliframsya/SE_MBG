@@ -1,0 +1,17 @@
+.main-header .navbar-nav .nav-item {
+    display: flex;
+    align-items: center;
+}
+
+.main-header .navbar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.main-header .navbar-nav .nav-link i {
+    line-height: 1;
+}
