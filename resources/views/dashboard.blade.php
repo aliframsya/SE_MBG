@@ -230,11 +230,7 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
     const monthlyData = @json($monthlyChart);
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const monthlyLabels = Object.keys(monthlyData).map(m => monthNames[m - 1]);
-    let monthlyValues = Object.values(monthlyData);
-    if (Math.max(...monthlyValues) === 0) {
-        // Dummy data to show a curve instead of a flat line if DB is empty
-        monthlyValues = [12, 19, 15, 25, 22, 30, 28];
-    }
+    const monthlyValues = Object.values(monthlyData);
 
     new Chart(document.getElementById('monthlyChart'), {
         type: 'line',
@@ -264,58 +260,56 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
     });
 
     // ================= STATUS CHART =================
-    let statusData = @json($statusChart);
+    const statusData = @json($statusChart);
+    const statusCanvas = document.getElementById('statusChart');
+
     if (statusData.length === 0) {
-        // Dummy data to show the pie chart if DB is empty
-        statusData = [
-            { status: 'DIAJUKAN', total_count: 15, total_rupiah: 15000000 },
-            { status: 'DIPROSES', total_count: 8, total_rupiah: 8000000 },
-            { status: 'SELESAI', total_count: 25, total_rupiah: 25000000 }
-        ];
-    }
-    const colorMap = { 'DIAJUKAN': '#ffc107', 'DIPROSES': '#17a2b8', 'SELESAI': '#28a745' };
+        statusCanvas.parentElement.innerHTML = '<div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px;"><div class="text-center"><i class="fas fa-chart-pie fa-2x mb-2 opacity-50"></i><p class="mb-0">Belum ada data pengajuan</p></div></div>';
+    } else {
+        const colorMap = { 'DIAJUKAN': '#ffc107', 'DIPROSES': '#17a2b8', 'SELESAI': '#28a745' };
 
-    const statusLabels = statusData.map(item => item.status.toUpperCase());
-    const statusCounts = statusData.map(item => item.total_count);
-    const statusRupiahs = statusData.map(item => item.total_rupiah);
-    const dynamicColors = statusLabels.map(label => colorMap[label] || '#cccccc');
+        const statusLabels = statusData.map(item => item.status.toUpperCase());
+        const statusCounts = statusData.map(item => item.total_count);
+        const statusRupiahs = statusData.map(item => item.total_rupiah);
+        const dynamicColors = statusLabels.map(label => colorMap[label] || '#cccccc');
 
-    new Chart(document.getElementById('statusChart'), {
-        type: 'pie',
-        data: {
-            labels: statusLabels,
-            datasets: [{
-                data: statusCounts,
-                rupiahData: statusRupiahs,
-                backgroundColor: dynamicColors,
-                hoverOffset: 15,
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: {
-                animateRotate: true,
-                animateScale: true,
-                duration: 1500,
-                easing: 'easeOutQuart'
+        new Chart(statusCanvas, {
+            type: 'pie',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    rupiahData: statusRupiahs,
+                    backgroundColor: dynamicColors,
+                    hoverOffset: 15,
+                    borderWidth: 0
+                }]
             },
-            plugins: {
-                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
-                tooltip: {
-                    callbacks: {
-                        label: function (context) {
-                            let rupiah = new Intl.NumberFormat('id-ID', {
-                                style: 'currency', currency: 'IDR', minimumFractionDigits: 0
-                            }).format(context.dataset.rupiahData[context.dataIndex]);
-                            return ` ${context.label}: ${context.parsed} Data (${rupiah})`;
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    animateRotate: true,
+                    animateScale: true,
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                },
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                let rupiah = new Intl.NumberFormat('id-ID', {
+                                    style: 'currency', currency: 'IDR', minimumFractionDigits: 0
+                                }).format(context.dataset.rupiahData[context.dataIndex]);
+                                return ` ${context.label}: ${context.parsed} Data (${rupiah})`;
+                            }
                         }
                     }
                 }
             }
-        }
-    });
+        });
+    }
 
 </script>
 @stop
