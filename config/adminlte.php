@@ -499,6 +499,16 @@ return [
                 ],
             ],
         ],
+        'CustomNavbar' => [
+            'active' => true,
+            'files' => [
+                [
+                    'type' => 'css',
+                    'asset' => true,
+                    'location' => 'css/custom-navbar.css',
+                ],
+            ],
+        ],
     ],
 
     /*

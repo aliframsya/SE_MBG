@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 
+use App\Models\Distribusi;
+use App\Models\PurchaseOrder;
 use App\Models\Supplier;
-use App\Models\Submission;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 
@@ -60,22 +61,19 @@ class DashboardController extends Controller
 
     protected function getMonthlySubmission()
     {
-        $query = Submission::selectRaw("
-                MONTH(created_at) as month,
-                COUNT(*) as total
+        $data = Distribusi::selectRaw("
+                MONTH(tanggal) as month,
+                SUM(jumlah_porsi_dikirim) as total
             ")
-            ->whereNull('parent_id')
-            ->whereYear('created_at', now()->year)
+            ->whereYear('tanggal', now()->year)
             ->groupBy('month')
-            ->orderBy('month');
+            ->orderBy('month')
+            ->pluck('total', 'month')
+            ->toArray();
 
-
-        $data = $query->pluck('total', 'month')->toArray();
-
-        // Supaya 12 bulan (Jan - Des) selalu ada
         $months = [];
         for ($i = 1; $i <= 12; $i++) {
-            $months[$i] = $data[$i] ?? 0;
+            $months[$i] = (int) ($data[$i] ?? 0);
         }
 
         return $months;
@@ -87,19 +85,13 @@ class DashboardController extends Controller
 
     protected function getStatusChart()
     {
-        $query = Submission::selectRaw("
+        return PurchaseOrder::selectRaw("
                 status,
                 COUNT(*) as total_count,
                 SUM(total_harga) as total_rupiah
             ")
-            ->whereNull('parent_id')
-            // Opsional: Jika kamu hanya ingin membatasi 3 status itu saja yang muncul
-            ->whereIn('status', ['diajukan', 'diproses', 'selesai'])
-            ->groupBy('status');
-
-
-
-        return $query->get();
+            ->groupBy('status')
+            ->get();
     }
 
 }
