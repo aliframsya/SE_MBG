@@ -316,16 +316,10 @@ return [
         // Navbar items:
         [
             'type' => 'navbar-search',
-<<<<<<< HEAD
             'text' => 'Cari menu, PO, supplier...',
-            'url' => 'search',
-            'method' => 'get',
-=======
-            'text' => 'Cari menu atau data...',
             'url' => 'dashboard/search',
             'method' => 'get',
             'input_name' => 'q',
->>>>>>> 16547f3f2e1a95b8a1f2fbd7f85276ff706088c5
             'topnav_right' => true,
         ],
         [

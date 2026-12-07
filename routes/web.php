@@ -50,7 +50,7 @@ Route::get('/notifications', [App\Http\Controllers\NotificationController::class
 
 Route::middleware(['auth', 'disetujui'])->group(function () {
 
-    Route::get('/search', [App\Http\Controllers\SearchController::class, 'index'])
+    Route::get('/search', [App\Http\Controllers\GlobalSearchController::class, 'index'])
         ->name('search.index');
 
     Route::prefix('dashboard')
