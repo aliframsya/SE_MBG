@@ -13,13 +13,8 @@ class Menu extends Model
     protected $fillable = [
         'kode',
         'nama',
-        'kitchen_id',
     ];
 
-    public function kitchen()
-    {
-        return $this->belongsTo(Kitchen::class);
-    }
 
     public function recipes()
     {

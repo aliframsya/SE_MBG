@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kitchen;
+
 use App\Models\Submission;
 use App\Models\SubmissionDetails;
 use App\Models\BahanBaku;
@@ -22,10 +22,6 @@ class SubmissionApprovalController extends Controller
         abort_if($submission->status === 'selesai', 403, 'Submission terkunci');
     }
 
-    protected function userKitchenCodes()
-    {
-        return auth()->user()->kitchens()->pluck('kode')->toArray();
-    }
 
 
     // KODE BARU (SOLUSI 1)
@@ -50,7 +46,7 @@ class SubmissionApprovalController extends Controller
 
     public function index()
     {
-        $kitchenCodes = $this->userKitchenCodes();
+
         $submissions = Submission::with([
             'kitchen',
             'menu',
@@ -59,25 +55,16 @@ class SubmissionApprovalController extends Controller
         ])
             ->onlyParent()
             ->pengajuan()
-            ->whereHas('kitchen', fn($q) => $q->whereIn('kode', $kitchenCodes))
             ->latest()
             ->paginate(10);
 
-        $filteredSuppliers = Supplier::whereHas('kitchens', function ($query) use ($kitchenCodes) {
-            $query->whereIn('kode', $kitchenCodes);
-        })
-            ->orderBy('nama')
-            ->get();
-
-        $filteredKitchens = Kitchen::whereIn('kode', $kitchenCodes)
-            ->orderBy('nama')
+        $filteredSuppliers = Supplier::orderBy('nama')
             ->get();
 
         $filteredUnits = Unit::orderBy('satuan')->get();
 
         return view('transaction.submissionApproval', [
             'submissions' => $submissions,
-            'kitchens' => $filteredKitchens,
             'suppliers' => $filteredSuppliers,
             'units' => $filteredUnits,
         ]);
@@ -398,7 +385,6 @@ class SubmissionApprovalController extends Controller
             $child = Submission::create([
                 'kode' => $childKode,
                 'tanggal' => now(),
-                'kitchen_id' => $submission->kitchen_id, // Data diambil dari $submission
                 'menu_id' => $submission->menu_id,       // Data diambil dari $submission
                 'porsi_besar' => $submission->porsi_besar,
                 'porsi_kecil' => $submission->porsi_kecil,           // Data diambil dari $submission
@@ -486,7 +472,7 @@ class SubmissionApprovalController extends Controller
 
     public function printInvoice(Submission $submission)
     {
-        $submission->load(['kitchen', 'supplier', 'details.bahan_baku', 'details.unit']);
+        $submission->load(['supplier', 'details.bahan_baku', 'details.unit']);
 
         foreach ($submission->details as $detail) {
             // Raw Data
@@ -507,7 +493,6 @@ class SubmissionApprovalController extends Controller
         abort_if(!$submission->isParent(), 404);
 
         $submission->load([
-            'kitchen',
             'children.supplier',
             'children.details.bahan_baku.unit',
             'children.details.unit'

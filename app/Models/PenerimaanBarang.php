@@ -81,6 +81,15 @@ class PenerimaanBarang extends Model
                     'lokasi_gudang' => 'Gudang Utama',
                     'metode_fifo' => 'FIFO',
                 ]);
+
+                // Log into StokMutasi
+                StokMutasi::create([
+                    'bahan_baku_id' => $bahan->id,
+                    'jenis' => 'masuk',
+                    'jumlah' => $qtyDiterima,
+                    'keterangan' => 'Penerimaan Barang PO: ' . $po->kode_po,
+                    'tanggal' => now(),
+                ]);
             }
         }
     }
@@ -122,4 +131,5 @@ class PenerimaanBarang extends Model
             $bahan->save();
         }
     }
+
 }

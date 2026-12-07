@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 // use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
-use App\Models\Kitchen;
 
 class User extends Authenticatable
 {
@@ -34,10 +33,7 @@ class User extends Authenticatable
         ];
     }
 
-    public function kitchens()
-    {
-        return $this->belongsToMany(Kitchen::class, 'kitchen_user', 'user_id', 'kitchen_kode', 'id', 'kode');
-    }
+
 
     public function adminlte_profile_url(){
         return url('dashboard/profile');

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kitchen;
+
 use App\Models\submissionOperational;
 use App\Models\submissionOperationalDetails;
 use App\Models\Supplier;
@@ -11,30 +11,20 @@ use Illuminate\Http\Request;
 
 class ReportPurchaseOperationalController extends Controller
 {
-    protected function userKitchenCodes()
-    {
-        return auth()->user()->kitchens()->pluck('kode')->toArray();
-    }
-
     public function index(Request $request)
     {
-        $kitchens = Kitchen::orderBy('nama')->get();
         $suppliers = Supplier::orderBy('nama')->get();
-
-        $kitchenCodes = $this->userKitchenCodes();
 
         // 1. UBAH QUERY: Ambil details, tapi filter submission-nya harus yang CHILD (Approval)
         $query = submissionOperationalDetails::with([
-            'submission.kitchen',
             'submission.supplier', // Karena ini Child, relasi ini sekarang AKAN ADA ISINYA
             'operational',
             'submission.parentSubmission' // Opsional: jika butuh info dari parent aslinya
         ]);
 
-        $query->whereHas('submission', function ($q) use ($kitchenCodes, $request) {
+        $query->whereHas('submission', function ($q) {
             $q->whereNotNull('parent_id') // Pastikan ini baris Child
                 ->where('tipe', 'disetujui');
-            $q->whereIn('kitchen_kode', $kitchenCodes); // Pastikan tipenya approval
         });
 
         // --- FILTERING INPUT USER ---
@@ -54,14 +44,6 @@ class ReportPurchaseOperationalController extends Controller
             });
         }
 
-        // Filter Dapur
-        if ($request->filled('kitchen_kode')) {
-            $query->whereHas(
-                'submission',
-                fn($q) =>
-                $q->where('kitchen_kode', $request->kitchen_kode)
-            );
-        }
 
         // Filter Supplier
         if ($request->filled('supplier_id')) {
@@ -80,7 +62,7 @@ class ReportPurchaseOperationalController extends Controller
 
         $reports = $query->paginate(10)->withQueryString();
 
-        return view('report.purchase-operational', compact('kitchens', 'reports', 'suppliers'));
+        return view('report.purchase-operational', compact('reports', 'suppliers'));
     }
 
     /**
@@ -135,20 +117,17 @@ class ReportPurchaseOperationalController extends Controller
         // ============================================================
         // 1. QUERY HARUS SAMA PERSIS DENGAN FUNCTION INDEX
         // ============================================================
-        $kitchenCodes = $this->userKitchenCodes();
 
         $query = submissionOperationalDetails::with([
-            'submission.kitchen',
             'submission.supplier',
             'submission.parentSubmission.supplier', // Load supplier milik parent juga
             'operational',
         ]);
 
         // FILTER STATUS: Ambil status yang valid (Draft/Dihapus jangan ikut)
-        $query->whereHas('submission', function ($q) use ($kitchenCodes) {
+        $query->whereHas('submission', function ($q) {
             // Logic ini disamakan dengan index agar data Parent juga tampil
-            $q->whereIn('status', ['diajukan', 'diproses', 'disetujui', 'selesai'])
-                ->whereIn('kitchen_kode', $kitchenCodes);
+            $q->whereIn('status', ['diajukan', 'diproses', 'disetujui', 'selesai']);
         });
 
         // 🔑 PENTING: HANYA SUBMISSION AKTIF
@@ -163,9 +142,7 @@ class ReportPurchaseOperationalController extends Controller
         if ($request->filled('to_date')) {
             $query->whereHas('submission', fn($q) => $q->whereDate('tanggal', '<=', $request->to_date));
         }
-        if ($request->filled('kitchen_kode')) {
-            $query->whereHas('submission', fn($q) => $q->where('kitchen_kode', $request->kitchen_kode));
-        }
+
         if ($request->filled('supplier_id')) {
             $query->where(function ($q) use ($request) {
                 $q->whereHas(

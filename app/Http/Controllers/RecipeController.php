@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Menu;
-use App\Models\Kitchen;
+
 use App\Models\BahanBaku;
 use App\Models\RecipeBahanBaku;
 use Illuminate\Http\Request;
@@ -13,58 +13,33 @@ class RecipeController extends Controller
 {
     public function index()
     {
-        $user = auth()->user();
+        $menus = Menu::with([
+            'recipes' => function ($q) {
+                $q->withCount('submissionDetails');
+            }
+        ])->paginate(10);
 
-        // Ambil KODE dapur milik user
-        $kitchenKodes = $user->kitchens()->pluck('kode');
-        $kitchens = Kitchen::whereIn('kode', $kitchenKodes)->get();
-
-        $menus = Menu::whereHas('recipes.kitchen', function ($q) use ($kitchenKodes) {
-            $q->whereIn('kode', $kitchenKodes);
-        })
-            ->with([
-                'recipes' => function ($q) use ($kitchenKodes) {
-                    $q->with(['kitchen'])
-                        ->withCount('submissionDetails')
-                        ->whereHas('kitchen', function ($k) use ($kitchenKodes) {
-                            $k->whereIn('kode', $kitchenKodes);
-                        });
-                }
-            ])->paginate(10);
-
-        $bahanBaku = BahanBaku::whereIn('kitchen_id', $kitchens->pluck('id'))->get();
+        $bahanBaku = BahanBaku::all();
 
         // Pastikan nama view ini benar ada di folder resources/views/setup/createmenu.blade.php
         return view('setup.createmenu', compact(
             'menus',
-            'kitchens',
             'bahanBaku',
         ));
+
     }
 
     public function store(Request $request)
     {
-        $user = auth()->user();
-        $kitchenKodes = $user->kitchens()->pluck('kode');
-
         $request->validate([
             'menu_id' => 'required|exists:menus,id',
-            'kitchen_id' => 'required|exists:kitchens,id',
             'bahan_baku_id' => 'required|array|min:1',
             'bahan_baku_id.*' => 'exists:bahan_baku,id',
-            // 'jumlah' => 'required|array|min:1',
-            // 'jumlah.*' => 'numeric|min:0.0001',
         ]);
-
-        // 🔒 pastikan dapur milik user (VALID UNTUK CENTRAL & CABANG)
-        $kitchen = Kitchen::where('id', $request->kitchen_id)
-            ->whereIn('kode', $kitchenKodes)
-            ->firstOrFail();
 
         foreach ($request->bahan_baku_id as $bahanId) {
             $exists = RecipeBahanBaku::where([
                 'menu_id' => $request->menu_id,
-                'kitchen_id' => $kitchen->id,
                 'bahan_baku_id' => $bahanId,
             ])->exists();
 
@@ -76,9 +51,7 @@ class RecipeController extends Controller
         foreach ($request->bahan_baku_id as $i => $bahanId) {
             RecipeBahanBaku::create([
                 'menu_id' => $request->menu_id,
-                'kitchen_id' => $kitchen->id,
                 'bahan_baku_id' => $bahanId,
-                // 'jumlah' => $request->jumlah[$i],
             ]);
         }
 
@@ -88,16 +61,8 @@ class RecipeController extends Controller
     }
 
 
-    public function update(Request $request, $menuId, $kitchenId)
+    public function update(Request $request, $menuId)
     {
-        $user = auth()->user();
-        $kitchenKodes = $user->kitchens()->pluck('kode');
-
-        // 🔒 validasi dapur milik user
-        Kitchen::where('id', $kitchenId)
-            ->whereIn('kode', $kitchenKodes)
-            ->firstOrFail();
-
         $request->validate([
             'bahan_baku_id' => 'required|array|min:1',
             // 'jumlah' => 'required|array|min:1',
@@ -109,9 +74,7 @@ class RecipeController extends Controller
             $rowId = $request->row_id[$i] ?? null;
 
             if ($rowId) {
-                $recipe = RecipeBahanBaku::where('id', $rowId)
-                    ->where('kitchen_id', $kitchenId)
-                    ->firstOrFail();
+                $recipe = RecipeBahanBaku::where('id', $rowId)->firstOrFail();
 
                 if ($recipe->submissionDetails()->exists()) {
                     return back()->withErrors("Bahan '{$recipe->bahan_baku->nama}' tidak bisa diubah karena sudah masuk dalam data Submission.");
@@ -124,19 +87,14 @@ class RecipeController extends Controller
 
                 $existingIds[] = $rowId;
             } else {
-                $new = RecipeBahanBaku::create([
                     'menu_id' => $menuId,
-                    'kitchen_id' => $kitchenId,
                     'bahan_baku_id' => $bahanId,
-                    // 'jumlah' => $request->jumlah[$i],
-                ]);
 
                 $existingIds[] = $new->id;
             }
         }
 
         RecipeBahanBaku::where('menu_id', $menuId)
-            ->where('kitchen_id', $kitchenId)
             ->whereNotIn('id', $existingIds)
             ->delete();
 
@@ -145,18 +103,9 @@ class RecipeController extends Controller
             ->with('success', 'Resep berhasil diperbarui');
     }
 
-    public function destroy($menuId, $kitchenId)
+    public function destroy($menuId)
     {
-        $user = auth()->user();
-        $kitchenKodes = $user->kitchens()->pluck('kode');
-
-        // 🔒 validasi dapur
-        Kitchen::where('id', $kitchenId)
-            ->whereIn('kode', $kitchenKodes)
-            ->firstOrFail();
-
         $used = RecipeBahanBaku::where('menu_id', $menuId)
-            ->where('kitchen_id', $kitchenId)
             ->whereHas('submissionDetails')
             ->exists();
 
@@ -164,9 +113,7 @@ class RecipeController extends Controller
             return back()->withErrors('Resep sudah digunakan di submission');
         }
 
-        RecipeBahanBaku::where('menu_id', $menuId)
-            ->where('kitchen_id', $kitchenId)
-            ->delete();
+        RecipeBahanBaku::where('menu_id', $menuId)->delete();
 
         return back()->with('success', 'Resep berhasil dihapus');
     }
@@ -175,14 +122,10 @@ class RecipeController extends Controller
 
 
 
-    public function show($menuId, $kitchenId)
+    public function show($menuId)
     {
-        $user = auth()->user();
-        $kitchenKode = $user->kitchens()->pluck('kode');
-
         $recipes = RecipeBahanBaku::with(['bahan_baku'])
             ->where('menu_id', $menuId)
-            ->where('kitchen_id', $kitchenId)
             ->whereHas('bahan_baku')
             ->join('bahan_baku', 'bahan_baku.id', '=', 'recipe_bahan_baku.bahan_baku_id')
             ->orderBy('bahan_baku.nama', 'asc')
@@ -197,30 +140,21 @@ class RecipeController extends Controller
 
 
 
-    public function getRecipeDetail($menuId, $kitchenId)
+    public function getRecipeDetail($menuId)
     {
-        return RecipeBahanBaku::with(['bahan_baku', 'kitchen', 'menu'])
+        return RecipeBahanBaku::with(['bahan_baku', 'menu'])
             ->join('bahan_baku', 'bahan_baku.id', '=', 'recipe_bahan_baku.bahan_baku_id')
             ->where('recipe_bahan_baku.menu_id', $menuId)
-            ->where('recipe_bahan_baku.kitchen_id', $kitchenId)
             ->orderBy('bahan_baku.nama', 'asc')
             ->select('recipe_bahan_baku.*')
             ->get();
     }
 
 
-    public function getMenusByKitchen($kitchenId)
+    public function getMenus()
     {
-        $user = auth()->user();
-
-        // pastikan dapur milik user
-        $kitchen = Kitchen::where('id', $kitchenId)
-            ->whereIn('kode', $user->kitchens()->pluck('kode'))
-            ->firstOrFail();
-
         return response()->json(
-            Menu::where('kitchen_id', $kitchen->id)
-                ->select('id', 'nama')
+            Menu::select('id', 'nama')
                 ->orderBy('nama', 'asc')
                 ->get()
         );
@@ -240,17 +174,10 @@ class RecipeController extends Controller
         ]);
     }
 
-    public function getBahanByKitchen($kitchenId)
+    public function getBahan()
     {
-        $user = auth()->user();
-
-        $kitchen = Kitchen::where('id', $kitchenId)
-            ->whereIn('kode', $user->kitchens()->pluck('kode'))
-            ->firstOrFail();
-
         // Hanya ambil id dan nama (harga dihapus sesuai permintaan sebelumnya)
-        $bahanBaku = BahanBaku::where('kitchen_id', $kitchen->id)
-            ->select('id', 'nama')
+        $bahanBaku = BahanBaku::select('id', 'nama')
             ->orderBy('nama', 'asc')
             ->get();
 
@@ -259,59 +186,39 @@ class RecipeController extends Controller
 
     public function duplicate(Request $request)
     {
-        $user = auth()->user();
-        $kitchenKodes = $user->kitchens()->pluck('kode');
-
         $request->validate([
             'original_menu_id' => 'required|exists:menus,id',
-            'kitchen_id' => 'required|exists:kitchens,id',
             'new_menu_name' => 'required|string|max:255',
         ]);
 
-        $kitchen = Kitchen::where('id', $request->kitchen_id)
-            ->whereIn('kode', $kitchenKodes)
-            ->firstOrFail();
-
-        // Validasi menu punya resep di dapur tsb
-        $sourceMenu = Menu::where('id', $request->original_menu_id)
-            ->whereHas('recipes', fn($q) => $q->where('kitchen_id', $kitchen->id))
-            ->firstOrFail();
+        $sourceMenu = Menu::where('id', $request->original_menu_id)->firstOrFail();
 
         // Cegah nama dobel
-        $exists = Menu::where('nama', $request->new_menu_name)
-            ->whereHas('recipes', fn($q) => $q->where('kitchen_id', $kitchen->id))
-            ->exists();
+        $exists = Menu::where('nama', $request->new_menu_name)->exists();
 
         if ($exists) {
             return back()->withErrors('Nama menu sudah digunakan di dapur ini.');
         }
 
-        $sourceRecipes = RecipeBahanBaku::where('menu_id', $sourceMenu->id)
-            ->where('kitchen_id', $kitchen->id)
-            ->get();
+        $sourceRecipes = RecipeBahanBaku::where('menu_id', $sourceMenu->id)->get();
 
         if ($sourceRecipes->isEmpty()) {
             return back()->withErrors('Menu sumber tidak memiliki resep.');
         }
 
-        DB::transaction(function () use ($sourceMenu, $sourceRecipes, $request, $kitchen) {
-
-
-            $newKode = Menu::generateUniqueKode($kitchen->kode, true);
+        DB::transaction(function () use ($sourceMenu, $sourceRecipes, $request) {
+            $newKode = Menu::generateUniqueKode('K01', true);
             // 1️⃣ Buat MENU BARU di dapur tujuan (MASTER DAPUR)
             $newMenu = Menu::create([
                 'kode' => $newKode,
                 'nama' => $request->new_menu_name,
-                'kitchen_id' => $kitchen->id,
             ]);
 
             // 2️⃣ Copy semua resep
             foreach ($sourceRecipes as $recipe) {
                 RecipeBahanBaku::create([
                     'menu_id' => $newMenu->id,
-                    'kitchen_id' => $kitchen->id,
                     'bahan_baku_id' => $recipe->bahan_baku_id,
-                    // 'jumlah' => $recipe->jumlah,
                 ]);
             }
         });

@@ -14,7 +14,6 @@ class Karyawan extends Authenticatable
         'nik',
         'nama',
         'jabatan',
-        'kitchen_kode',
         'no_hp',
         'alamat',
         'tanggal_masuk',
@@ -42,10 +41,6 @@ class Karyawan extends Authenticatable
         ];
     }
 
-    public function kitchen()
-    {
-        return $this->belongsTo(Kitchen::class, 'kitchen_kode', 'kode');
-    }
 
     public function absensis()
     {

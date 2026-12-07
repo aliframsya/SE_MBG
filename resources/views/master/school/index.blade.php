@@ -29,7 +29,7 @@
                         <th>Kepala Sekolah</th>
                         <th>No Telepon</th>
                         <th>Jumlah Siswa</th>
-                        <th>Dapur Pengirim (Kitchen)</th>
+
                         @canany(['master.school.update', 'master.school.delete'])
                             <th>Aksi</th>
                         @endcanany
@@ -45,7 +45,7 @@
                             <td>{{ $school->kepala_sekolah }}</td>
                             <td>{{ $school->no_telepon }}</td>
                             <td>{{ $school->jumlah_siswa }}</td>
-                            <td>{{ $school->kitchen ? $school->kitchen->nama : '-' }}</td>
+
 
                             @canany(['master.school.update', 'master.school.delete'])
                                 <td>
@@ -58,8 +58,7 @@
                                             data-province="{{ $school->province }}"
                                             data-kepala="{{ $school->kepala_sekolah }}"
                                             data-telp="{{ $school->no_telepon }}"
-                                            data-siswa="{{ $school->jumlah_siswa }}"
-                                            data-kitchen="{{ $school->kitchen_id }}">
+                                            data-siswa="{{ $school->jumlah_siswa }}">
                                             Edit
                                         </button>
                                     @endcan
@@ -122,15 +121,7 @@
             <input type="number" name="jumlah_siswa" class="form-control" value="0" />
         </div>
 
-        <div class="form-group mt-2">
-            <label for="kitchen_id">Dapur Pengirim</label>
-            <select name="kitchen_id" class="form-control">
-                <option value="">-- Pilih Dapur --</option>
-                @foreach($kitchens as $kitchen)
-                    <option value="{{ $kitchen->id }}">{{ $kitchen->nama }}</option>
-                @endforeach
-            </select>
-        </div>
+
     </x-modal-form>
 
     {{-- MODAL EDIT SCHOOL --}}
@@ -173,15 +164,7 @@
             <input type="number" id="edit_siswa" name="jumlah_siswa" class="form-control" />
         </div>
 
-        <div class="form-group mt-2">
-            <label for="kitchen_id">Dapur Pengirim</label>
-            <select id="edit_kitchen" name="kitchen_id" class="form-control">
-                <option value="">-- Pilih Dapur --</option>
-                @foreach($kitchens as $kitchen)
-                    <option value="{{ $kitchen->id }}">{{ $kitchen->nama }}</option>
-                @endforeach
-            </select>
-        </div>
+
     </x-modal-form>
 
     {{-- MODAL DELETE --}}
@@ -204,7 +187,6 @@
         document.getElementById('edit_kepala').value = button.dataset.kepala;
         document.getElementById('edit_telp').value = button.dataset.telp;
         document.getElementById('edit_siswa').value = button.dataset.siswa;
-        document.getElementById('edit_kitchen').value = button.dataset.kitchen;
 
         $('#modalEditSchool').modal('show');
     }

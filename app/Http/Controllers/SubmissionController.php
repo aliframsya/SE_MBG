@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kitchen;
+
 use App\Models\Menu;
 use App\Models\Submission;
 use App\Models\BahanBaku;
@@ -18,10 +18,7 @@ class SubmissionController extends Controller
 {
     /* ================= HELPER ================= */
 
-    protected function userKitchenCodes()
-    {
-        return auth()->user()->kitchens()->pluck('kode');
-    }
+
 
     protected function generateKode(): string
     {
@@ -50,14 +47,12 @@ class SubmissionController extends Controller
         }
 
         // Jika belum, buat baru + generate kode
-        $kitchen = Kitchen::find($kitchenId);
-        $kodeDapur = $kitchen ? $kitchen->kode : 'XXX';
+        $kodeDapur = 'K01';
 
         // Panggil fungsi static di Model Menu (sesuai kode model Anda sebelumnya)
         $kodeMenu = Menu::generateUniqueKode($kodeDapur);
 
         $menu = Menu::create([
-            'kitchen_id' => $kitchenId,
             'nama' => $menuName,
             'kode' => $kodeMenu
         ]);
@@ -110,21 +105,15 @@ class SubmissionController extends Controller
 
     public function index()
     {
-        $kitchenCodes = $this->userKitchenCodes();
+
 
         $submissions = Submission::with([
-            'kitchen',
-            'menu',
-        ])
-            ->onlyParent()
-            ->pengajuan()
-            ->whereHas('kitchen', fn($q) => $q->whereIn('kode', $kitchenCodes))
+
             ->latest()
             ->paginate(perPage: 10);
 
         return view('transaction.submission', [
             'submissions' => $submissions,
-            'kitchens' => auth()->user()->kitchens,
             'nextKode' => $this->generateKode(),
             'bahanBakus' => BahanBaku::select('id', 'nama')->orderBy('nama')->get(),
             'units' => Unit::all(),
@@ -135,7 +124,7 @@ class SubmissionController extends Controller
 
     public function store(Request $request)
     {
-        $kitchenCodes = $this->userKitchenCodes();
+
 
         if ($request->has('items')) {
             $items = $request->items;
@@ -162,12 +151,7 @@ class SubmissionController extends Controller
         $request->validate([
             'tanggal' => 'required|date',
             'tanggal_digunakan' => 'required|date',
-            'kitchen_id' => [
-                'required',
-                Rule::exists('kitchens', 'id')->where(
-                    fn($q) => $q->whereIn('kode', $kitchenCodes)
-                ),
-            ],
+
             'nama_menu' => [
                 'nullable',
                 'string',
@@ -204,7 +188,6 @@ class SubmissionController extends Controller
                 'kode' => $this->generateKode(),
                 'tanggal' => $request->tanggal,
                 'tanggal_digunakan' => $request->tanggal_digunakan,
-                'kitchen_id' => $request->kitchen_id,
                 'menu_id' => $menuId, // Menu ID langsung dari request
                 'porsi_besar' => $request->porsi_besar ?? 0,
                 'porsi_kecil' => $request->porsi_kecil ?? 0,
@@ -226,8 +209,7 @@ class SubmissionController extends Controller
         abort_if(!$submission->isParent(), 403);
         abort_if($submission->status !== 'diajukan', 403);
 
-        $kitchenCodes = $this->userKitchenCodes();
-        abort_if(!in_array($submission->kitchen->kode, $kitchenCodes->toArray()), 403);
+
 
         // --- TAMBAHAN: SANITASI INPUT ANGKA (Sama seperti Store) ---
         if ($request->has('items')) {
@@ -264,7 +246,7 @@ class SubmissionController extends Controller
 
         DB::transaction(function () use ($request, $submission) {
             $menuId = $this->handleMenuInput(
-                $submission->kitchen_id,
+                null,
                 $request->nama_menu,
                 $request->menu_id
             );
@@ -291,7 +273,6 @@ class SubmissionController extends Controller
         abort_if(!$submission->isParent(), 403);
 
         $submission->load([
-            'kitchen',
             'menu',
             'details.bahan_baku',
             'details.unit',
@@ -302,7 +283,6 @@ class SubmissionController extends Controller
         return response()->json([
             'id' => $submission->id,
             'kode' => $submission->kode,
-            'kitchen_id' => $submission->kitchen_id,
             'tanggal_digunakan_raw' => $submission->tanggal_digunakan ? date('Y-m-d', strtotime($submission->tanggal_digunakan)) : null,
             'tanggal_digunakan' => $submission->tanggal_digunakan,
             'menu_id' => $submission->menu_id,
@@ -310,7 +290,6 @@ class SubmissionController extends Controller
             'porsi_besar' => $submission->porsi_besar,
             'porsi_kecil' => $submission->porsi_kecil,
             'keterangan' => $submission->keterangan,
-            'kitchen' => $submission->kitchen,
 
             // Mapping Items agar mudah dibaca Frontend
             'details' => $submission->details->map(function ($detail) {
@@ -343,8 +322,7 @@ class SubmissionController extends Controller
         abort_if(!$submission->isParent(), 403);
         abort_if(!in_array($submission->status, ['diajukan', 'ditolak']), 403);
 
-        $kitchenCodes = $this->userKitchenCodes();
-        abort_if(!in_array($submission->kitchen->kode, $kitchenCodes->toArray()), 403);
+
 
         $submission->delete();
 
@@ -372,7 +350,6 @@ class SubmissionController extends Controller
             $child = Submission::create([
                 'kode' => $childKode,
                 'tanggal' => now(),
-                'kitchen_id' => $submission->kitchen_id,
                 'menu_id' => $submission->menu_id,
                 'porsi_besar' => $submission->porsi_besar,
                 'porsi_kecil' => $submission->porsi_kecil,
@@ -423,11 +400,7 @@ class SubmissionController extends Controller
 
     public function getMenuByKitchen($kitchenId)
     {
-        $kitchenCodes = $this->userKitchenCodes();
-
-        $menus = Menu::where('kitchen_id', $kitchenId)
-            ->whereHas('kitchen', fn($q) => $q->whereIn('kode', $kitchenCodes))
-            ->select('id', 'nama')
+        $menus = Menu::select('id', 'nama')
             ->orderBy('nama')
             ->get();
 
@@ -445,7 +418,6 @@ class SubmissionController extends Controller
     public function getSubmissionData(Submission $submission)
     {
         $submission->load([
-            'kitchen',
             'menu',
             'children.supplier',
             'children.details.bahan_baku',
@@ -476,12 +448,11 @@ class SubmissionController extends Controller
             ];
         });
 
-        $availableSuppliers = $submission->kitchen->suppliers->values();
+        $availableSuppliers = Supplier::all();
 
         return response()->json([
             'id' => $submission->id,
             'kode' => $submission->kode,
-            'kitchen_id' => $submission->kitchen_id,
             'tanggal' => \Carbon\Carbon::parse($submission->tanggal)
                 ->locale('id')
                 ->translatedFormat('l, d-m-Y'),
@@ -492,7 +463,6 @@ class SubmissionController extends Controller
                 ->locale('id')
                 ->translatedFormat('l, d-m-Y')
                 : '-',
-            'kitchen' => $submission->kitchen->nama,
             'menu_id' => $submission->menu_id,       // Pastikan menu_id dikirim
             'menu' => $submission->menu->nama,
             'porsi_besar' => $submission->porsi_besar,
@@ -520,8 +490,7 @@ class SubmissionController extends Controller
     public function getBahanByKitchen($kitchenId)
     {
         return response()->json(
-            BahanBaku::where('kitchen_id', $kitchenId)
-                ->select('id', 'nama')
+            BahanBaku::select('id', 'nama')
                 ->orderBy('nama')
                 ->get()
         );

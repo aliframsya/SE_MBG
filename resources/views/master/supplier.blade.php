@@ -103,7 +103,7 @@
                         <th style="width: 15%;">Supplier</th>
                         <th style="width: 15%;">Kategori</th>
                         <th style="width: 25%;">Alamat</th>
-                        <th style="width: 15%;">Dapur</th>
+
                         <th style="width: 10%;">Kontak Person</th>
                         <th style="width: 10%;">Nomor</th>
                         
@@ -134,11 +134,7 @@
                                 @endforelse
                             </td>
                             <td class="text-wrap text-break">{{ $supplier->alamat }}</td>
-                            <td>
-                                @foreach ($supplier->kitchens as $kitchen)
-                                    <span class="badge badge-info">{{ $kitchen->nama }}</span>
-                                @endforeach
-                            </td>
+
                             <td>{{ $supplier->kontak }}</td>
                             <td>{{ $supplier->nomor }}</td>
                             <td class="text-center">
@@ -164,7 +160,6 @@
                                             data-kode="{{ $supplier->kode }}" data-nama="{{ $supplier->nama }}"
                                             data-kategori="{{ $supplier->kategori }}"
                                             data-alamat="{{ $supplier->alamat }}"
-                                            data-kitchens="{{ json_encode($supplier->kitchens->pluck('kode')) }}"
                                             data-kontak="{{ $supplier->kontak }}" data-nomor="{{ $supplier->nomor }}"
                                             data-ttd="{{ $supplier->ttd }}" data-gambar="{{ $supplier->gambar }}">
                                             Edit
@@ -253,19 +248,7 @@
             <label for="alamat_supplier">Alamat</label>
             <input id="alamat_supplier" type="text" name="alamat" class="form-control" required />
         </div>
-        <div class="form-group mt-2">
-            <label>Pilih Dapur (Kitchen)</label>
-            <div class="row" style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 4px;">
-                @foreach ($kitchens as $kitchen)
-                    <div class="col-md-6">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="kitchens[]" value="{{ $kitchen->kode }}" id="add_kitchen_{{ $kitchen->kode }}">
-                            <label class="form-check-label" for="add_kitchen_{{ $kitchen->kode }}">{{ $kitchen->nama }}</label>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
+
         <div class="form-group mt-2">
             <label>Kontak Person</label>
             <input type="text" name="kontak" class="form-control" required />
@@ -311,19 +294,7 @@
             <label>Alamat</label>
             <input type="text" id="edit_alamat" name="alamat" class="form-control" required />
         </div>
-        <div class="form-group mt-2">
-            <label>Pilih Dapur (Kitchen)</label>
-            <div class="row" style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 4px;">
-                @foreach ($kitchens as $kitchen)
-                    <div class="col-md-6">
-                        <div class="form-check">
-                            <input class="form-check-input edit-kitchen-checkbox" type="checkbox" name="kitchens[]" value="{{ $kitchen->kode }}" id="edit_kitchen_{{ $kitchen->kode }}">
-                            <label class="form-check-label" for="edit_kitchen_{{ $kitchen->kode }}">{{ $kitchen->nama }}</label>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
+
         <div class="form-group">
             <label>Kontak Person</label>
             <input type="text" id="edit_kontak" name="kontak" class="form-control" required />
@@ -442,13 +413,7 @@
                 previewTtd.style.display = 'none';
             }
 
-            // Checkbox Kitchens
-            document.querySelectorAll('.edit-kitchen-checkbox').forEach(box => box.checked = false);
-            const connectedKitchens = JSON.parse(this.dataset.kitchens || '[]');
-            connectedKitchens.forEach(kode => {
-                const cb = document.querySelector(`.edit-kitchen-checkbox[value="${kode}"]`);
-                if (cb) cb.checked = true;
-            });
+
 
             document.querySelector('#modalEditSupplier form').action = `/dashboard/master/supplier/update/${id}`;
         });

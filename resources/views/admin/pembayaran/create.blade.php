@@ -21,14 +21,14 @@
                 
                 <div class="form-group">
                     <label>Pilih Purchase Order</label>
-                    <select name="po_id" class="form-control" required>
+                    <select name="po_id" class="form-control select2" required>
                         <option value="">-- Pilih PO (Status: Dikirim) --</option>
                         @if($po)
-                            <option value="{{ $po->id }}" selected>{{ $po->kode_po }} - Rp {{ number_format($po->total_harga, 0, ',', '.') }}</option>
+                            <option value="{{ $po->id }}" selected>{{ $po->kode_po }} ({{ $po->supplier?->nama ?? '-' }}) - Rp {{ number_format($po->total_harga, 0, ',', '.') }}</option>
                         @endif
                         @foreach($pendingPOs as $p)
                             @if(!$po || $p->id !== $po->id)
-                                <option value="{{ $p->id }}">{{ $p->kode_po }} - Rp {{ number_format($p->total_harga, 0, ',', '.') }}</option>
+                                <option value="{{ $p->id }}">{{ $p->kode_po }} ({{ $p->supplier?->nama ?? '-' }}) - Rp {{ number_format($p->total_harga, 0, ',', '.') }}</option>
                             @endif
                         @endforeach
                     </select>

@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Kitchen;
+
 use App\Models\SubmissionDetails;
 use App\Models\Supplier;
 use App\Models\Submission;
@@ -16,7 +15,6 @@ class ProfitController extends Controller
     private function getReportQuery(Request $request, $kitchenCodes)
     {
         $query = SubmissionDetails::with([
-            'submission.kitchen',
             'submission.parentSubmission',
             'bahan_baku',
             'submission.supplier',
@@ -26,10 +24,6 @@ class ProfitController extends Controller
                 $q->whereNotNull('parent_id');
             });
 
-        // 🔒 Filter kitchen berdasarkan kitchen user login
-        $query->whereHas('submission.kitchen', function ($q) use ($kitchenCodes) {
-            $q->whereIn('kode', $kitchenCodes);
-        });
 
         // Filter Tanggal
         if ($request->filled('from_date') || $request->filled('to_date')) {
@@ -43,10 +37,6 @@ class ProfitController extends Controller
             });
         }
 
-        // Filter Kitchen (dropdown)
-        if ($request->filled('kitchen_id')) {
-            $query->whereRelation('submission', 'kitchen_id', $request->kitchen_id);
-        }
 
         // Filter Supplier
         if ($request->filled('supplier_id')) {
@@ -63,19 +53,12 @@ class ProfitController extends Controller
             ->orderBy('submission_details.id');
     }
 
-    protected function userKitchenCodes()
-    {
-        return auth()->user()->kitchens()->pluck('kode');
-    }
 
     public function index(Request $request)
     {
-        $kitchenCodes = $this->userKitchenCodes();
-
-        $kitchens = Kitchen::whereIn('kode', $kitchenCodes)->get();
         $suppliers = Supplier::all();
 
-        $reports = $this->getReportQuery($request, $kitchenCodes)
+        $reports = $this->getReportQuery($request, [])
             ->paginate(10)
             ->withQueryString();
 
@@ -86,15 +69,13 @@ class ProfitController extends Controller
 
         $totalPageSubtotal = $reports->getCollection()->sum('selisih_total');
 
-        return view('report.profit', compact('kitchens', 'reports', 'suppliers', 'totalPageSubtotal'));
+        return view('report.profit', compact('reports', 'suppliers', 'totalPageSubtotal'));
 
     }
 
     public function invoice(Request $request)
     {
-        $kitchenCodes = $this->userKitchenCodes();
-
-        $reports = $this->getReportQuery($request, $kitchenCodes)->get();
+        $reports = $this->getReportQuery($request, [])->get();
 
         $reports->transform(function ($item) {
             $item->selisih_total = ($item->subtotal_dapur ?? 0) - ($item->subtotal_mitra ?? 0);
