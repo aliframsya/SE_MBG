@@ -8,22 +8,16 @@ use App\Models\Supplier;
 use App\Models\BahanBaku;
 use App\Models\DetailPO;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PurchaseOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $user = auth()->user();
-        $userKitchenCodes = $user->kitchens()->pluck('kitchens.kode')->toArray();
-        $userKitchenIds = $user->kitchens()->pluck('kitchens.id')->toArray();
-
         $search = $request->input('search');
         $filterProduk = $request->input('filter_produk');
 
         $purchaseOrders = PurchaseOrder::with(['supplier', 'details.bahanBaku'])
-            ->whereHas('supplier.kitchens', function ($q) use ($userKitchenCodes) {
-                $q->whereIn('kitchens.kode', $userKitchenCodes);
-            })
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('kode_po', 'LIKE', "%{$search}%")
@@ -40,8 +34,7 @@ class PurchaseOrderController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $bahanBakus = BahanBaku::whereIn('kitchen_id', $userKitchenIds)
-            ->select('nama')
+        $bahanBakus = BahanBaku::select('nama')
             ->distinct()
             ->orderBy('nama')
             ->get();
@@ -49,19 +42,50 @@ class PurchaseOrderController extends Controller
         return view('admin.po.index', compact('purchaseOrders', 'bahanBakus', 'filterProduk'));
     }
 
+    public function exportPdf(Request $request)
+    {
+        $query = PurchaseOrder::with(['supplier', 'details.bahanBaku'])->orderBy('tanggal_po', 'desc');
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_po', '>=', $request->tanggal_dari);
+        }
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_po', '<=', $request->tanggal_sampai);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+        if ($request->filled('kode_po')) {
+            $query->where('kode_po', 'like', '%' . $request->kode_po . '%');
+        }
+
+        $purchaseOrders = $query->get();
+        $filters = [
+            'tanggal_dari'   => $request->tanggal_dari,
+            'tanggal_sampai' => $request->tanggal_sampai,
+            'status'         => $request->status,
+            'supplier_id'    => $request->supplier_id,
+            'kode_po'        => $request->kode_po,
+        ];
+
+        $supplier_name = '-';
+        if ($request->filled('supplier_id')) {
+            $supplier_name = Supplier::find($request->supplier_id)?->nama ?? '-';
+        }
+
+        $pdf = Pdf::loadView('admin.pdf.po', compact('purchaseOrders', 'filters', 'supplier_name'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-po-' . now()->format('Ymd-His') . '.pdf');
+    }
+
     public function create()
     {
-        $user = auth()->user();
-        $userKitchenCodes = $user->kitchens()->pluck('kitchens.kode')->toArray();
-        $userKitchenIds = $user->kitchens()->pluck('kitchens.id')->toArray();
-
-        $suppliers = Supplier::whereHas('kitchens', function ($q) use ($userKitchenCodes) {
-            $q->whereIn('kitchens.kode', $userKitchenCodes);
-        })->get();
-
-        $bahanBakus = BahanBaku::with('kitchen')
-            ->whereIn('kitchen_id', $userKitchenIds)
-            ->get();
+        $suppliers = Supplier::orderBy('nama')->get();
+        $bahanBakus = BahanBaku::orderBy('nama')->get();
 
         return view('admin.po.create', compact('suppliers', 'bahanBakus'));
     }
@@ -111,7 +135,6 @@ class PurchaseOrderController extends Controller
     {
         $po = PurchaseOrder::with([
             'supplier',
-            'supplier.kitchens',
             'details.bahanBaku.unit',
             'pembayaran',
             'penerimaan',
@@ -126,17 +149,8 @@ class PurchaseOrderController extends Controller
             return redirect()->route('admin.po.index')->withErrors('PO yang sudah diproses tidak dapat diubah.');
         }
 
-        $user = auth()->user();
-        $userKitchenCodes = $user->kitchens()->pluck('kitchens.kode')->toArray();
-        $userKitchenIds = $user->kitchens()->pluck('kitchens.id')->toArray();
-
-        $suppliers = Supplier::whereHas('kitchens', function ($q) use ($userKitchenCodes) {
-            $q->whereIn('kitchens.kode', $userKitchenCodes);
-        })->get();
-
-        $bahanBakus = BahanBaku::with('kitchen')
-            ->whereIn('kitchen_id', $userKitchenIds)
-            ->get();
+        $suppliers = Supplier::orderBy('nama')->get();
+        $bahanBakus = BahanBaku::orderBy('nama')->get();
 
         return view('admin.po.edit', compact('po', 'suppliers', 'bahanBakus'));
     }

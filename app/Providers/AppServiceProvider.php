@@ -29,10 +29,8 @@ class AppServiceProvider extends ServiceProvider
             if (!$user->hasPermissionTo('report.sales-summary.view')) {
                 return false;
             }
-            // Cek apakah dapur-dapur milik user pernah melakukan transaksi (submission) sebelum 1 April 2026
-            return $user->kitchens()->whereHas('submissions', function ($query) {
-                $query->whereDate('tanggal', '<', '2026-04-01');
-            })->exists();
+            // Cek apakah pernah ada transaksi (submission) sebelum 1 April 2026
+            return \App\Models\Submission::whereDate('tanggal', '<', '2026-04-01')->exists();
         });
 
         // Badge dinamis di ikon lonceng Notifikasi (navbar)

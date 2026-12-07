@@ -38,9 +38,7 @@ class SubmissionController extends Controller
         }
 
         // Cek dulu apakah menu dengan nama tsb sudah ada di dapur ini
-        $existingMenu = Menu::where('kitchen_id', $kitchenId)
-            ->where('nama', $menuName)
-            ->first();
+        $existingMenu = Menu::where('nama', $menuName)->first();
 
         if ($existingMenu) {
             return $existingMenu->id;
@@ -107,8 +105,9 @@ class SubmissionController extends Controller
     {
 
 
-        $submissions = Submission::with([
-
+        $submissions = Submission::with(['menu'])
+            ->onlyParent()
+            ->pengajuan()
             ->latest()
             ->paginate(perPage: 10);
 

@@ -34,6 +34,11 @@ class UnitsSeeder extends Seeder
 
         ];
 
-        DB::table('units')->insert($data);
+        foreach ($data as $unit) {
+            DB::table('units')->updateOrInsert(
+                ['satuan' => $unit['satuan']],
+                $unit
+            );
+        }
     }
 }

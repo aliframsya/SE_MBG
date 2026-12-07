@@ -72,9 +72,9 @@ class DashboardController extends Controller
 
         $data = $query->pluck('total', 'month')->toArray();
 
-        // Supaya 7 bulan (Jan - Jul) selalu ada
+        // Supaya 12 bulan (Jan - Des) selalu ada
         $months = [];
-        for ($i = 1; $i <= 7; $i++) {
+        for ($i = 1; $i <= 12; $i++) {
             $months[$i] = $data[$i] ?? 0;
         }
 

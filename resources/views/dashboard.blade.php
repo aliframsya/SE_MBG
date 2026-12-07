@@ -1,4 +1,3 @@
-php artisan db:seed
 @extends('adminlte::page')
 
 @section('title', 'Dashboard')

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HasPerPage;
-use App\Models\Kitchen;
 use App\Models\region;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
@@ -39,12 +38,7 @@ class SupplierController extends Controller
         $search        = $request->input('search');
         $filterProduk  = $request->input('filter_produk'); // filter produk/bahan baku
 
-        $userKitchenKode = $user->kitchens()->pluck('kode');
-
-        $suppliers = Supplier::with('kitchens')
-            ->whereHas('kitchens', function ($q) use ($userKitchenKode) {
-                $q->whereIn('kitchens.kode', $userKitchenKode);
-            })
+        $suppliers = Supplier::query()
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('nama', 'LIKE', "%{$search}%")
@@ -60,14 +54,13 @@ class SupplierController extends Controller
             ->paginate($this->resolvePerPage($request))
             ->withQueryString();
 
-        $kitchens = Kitchen::whereIn('kode', $userKitchenKode)->get();
         $kodeBaru = $this->generateKode();
 
         $canManage  = $this->canManage();
         $bahanBakus = \App\Models\BahanBaku::select('nama')->distinct()->orderBy('nama')->get();
 
         return view('master.supplier', compact(
-            'suppliers', 'kitchens', 'kodeBaru',
+            'suppliers', 'kodeBaru',
             'canManage', 'canCreate', 'canDelete',
             'bahanBakus', 'filterProduk'
         ));
@@ -79,8 +72,6 @@ class SupplierController extends Controller
         // 1. Cek Role (Hanya Operator Koperasi & Superadmin)
         abort_if(!auth()->user()->hasAnyRole(['superadmin', 'operatorkoperasi']), 403, 'Anda tidak memiliki akses untuk menambah data.');
 
-        $user = auth()->user();
-        $userKitchenKode = $user->kitchens()->pluck('kode')->toArray();
         // Validasi input
         $request->validate([
             'nama' => 'required|string|max:255',
@@ -91,8 +82,6 @@ class SupplierController extends Controller
             'nomor' => 'required|string|max:20',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'ttd' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'kitchens' => ['required', 'array'],
-            'kitchens.*' => [Rule::in($userKitchenKode)],
         ]);
 
         $pathGambar = null;
@@ -136,8 +125,6 @@ class SupplierController extends Controller
         }
 
         $supplier->save();
-        // attach dapur
-        $supplier->kitchens()->sync($request->kitchens);
 
         return redirect()->route('master.supplier.index')->with('success', 'Supplier berhasil ditambahkan.');
     }
@@ -148,25 +135,7 @@ class SupplierController extends Controller
         // 1. Cek Role Terlebih Dahulu
         abort_if(!$this->canManage(), 403, 'Anda tidak memiliki akses untuk mengedit data.');
 
-        $user = auth()->user();
-        $userKitchenKode = $user->kitchens()->pluck('kode')->toArray();
-
-        // Cek akses: User hanya boleh edit jika punya akses ke salah satu kitchen supplier tsb
-        $hasAccess = $supplier->kitchens()
-            ->whereIn('kitchens.kode', $userKitchenKode)
-            ->exists();
-
-        abort_if(!$hasAccess, 403, 'Anda tidak memiliki akses ke supplier ini.');
-
-        // FIX: Hanya ambil kitchen milik user untuk pilihan dropdown
-        $kitchens = $user->kitchens;
-
-        // Ambil kitchen yang sudah terhubung untuk auto-select di view
-        // Hanya pluck ID atau Kode, tergantung value checkbox di view
-        $selectedKitchens = $supplier->kitchens->pluck('kode')->toArray();
-
-        // FIX: Tambahkan 'kitchens' dan 'selectedKitchens' ke compact
-        return view('supplier.edit', compact('supplier', 'kitchens', 'selectedKitchens'));
+        return view('supplier.edit', compact('supplier'));
     }
 
 
@@ -175,15 +144,6 @@ class SupplierController extends Controller
         // 1. Cek Role
         abort_if(!$this->canManage(), 403, 'Anda tidak memiliki akses untuk mengubah data.');
 
-        $user = auth()->user();
-        $userKitchenKode = $user->kitchens()->pluck('kode')->toArray();
-
-        // 🔐 authorization manual
-        $hasAccess = $supplier->kitchens()
-            ->whereIn('kitchens.kode', $userKitchenKode)
-            ->exists();
-
-        abort_if(!$hasAccess, 403, 'Anda tidak berhak mengubah supplier ini');
         // Validasi input
         $request->validate([
             'kode' => 'required|unique:suppliers,kode,' . $supplier->id,
@@ -195,8 +155,6 @@ class SupplierController extends Controller
             'nomor' => 'required|string|max:20',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'ttd' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'kitchens' => ['required', 'array'],
-            'kitchens.*' => [Rule::in($userKitchenKode)],
         ]);
 
         $supplier->update([
@@ -229,9 +187,6 @@ class SupplierController extends Controller
             $supplier->update(['ttd' => $pathTtd]);
         }
 
-        // sync hanya kitchen milik user
-        $supplier->kitchens()->sync($request->kitchens);
-
         return redirect()->route('master.supplier.index')->with('success', 'Supplier berhasil diupdate.');
     }
 
@@ -241,16 +196,6 @@ class SupplierController extends Controller
         // 1. Cek Role
         abort_if(!auth()->user()->hasRole('superadmin'), 403, 'Akses ditolak. Hanya Superadmin yang dapat menghapus data.');
 
-        $user = auth()->user();
-        $userKitchenKode = $user->kitchens()->pluck('kode')->toArray();
-
-        $supplierKitchen = $supplier->kitchens()->pluck('kitchens.kode')->toArray();
-
-        // jika ada kitchen supplier di luar milik user → block
-        $unauthorized = array_diff($supplierKitchen, $userKitchenKode);
-
-        abort_if(!empty($unauthorized), 403, 'Supplier ini terhubung dengan dapur lain');
-
         if ($supplier->gambar && Storage::disk('public')->exists($supplier->gambar)) {
             Storage::disk('public')->delete($supplier->gambar);
         }
@@ -259,7 +204,6 @@ class SupplierController extends Controller
             Storage::disk('public')->delete($supplier->ttd);
         }
 
-        $supplier->kitchens()->detach();
         $supplier->delete();
 
         return redirect()

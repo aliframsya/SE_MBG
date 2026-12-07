@@ -316,7 +316,10 @@ return [
         // Navbar items:
         [
             'type' => 'navbar-search',
-            'text' => 'search',
+            'text' => 'Cari menu atau data...',
+            'url' => 'dashboard/search',
+            'method' => 'get',
+            'input_name' => 'q',
             'topnav_right' => true,
         ],
         [
@@ -348,6 +351,13 @@ return [
             'icon' => 'fas fa-store',
             'route' => 'master.supplier.index',
             'can' => 'master.supplier.view',
+        ],
+
+        [
+            'text' => 'Bahan Baku',
+            'icon' => 'fas fa-cubes',
+            'route' => 'dashboard.master.bahan-baku.index',
+            'can' => 'master.bahan-baku.view',
         ],
 
         [
