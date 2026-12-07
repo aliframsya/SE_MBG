@@ -11,7 +11,12 @@ class BahanBaku extends Model
     use HasFactory, SoftDeletes;
 
     protected $table = 'bahan_baku';
-    protected $fillable = ['kode', 'nama', 'harga'];
+    protected $fillable = ['kode', 'nama', 'harga', 'kitchen_id'];
+
+    public function kitchen()
+    {
+        return $this->belongsTo(Kitchen::class);
+    }
 
 
     public function purchaseBahanBaku()

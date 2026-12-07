@@ -133,7 +133,7 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
         <div class="card card-outline card-primary shadow-sm">
             <div class="card-header bg-white border-0">
                 <h3 class="card-title font-weight-bold text-muted">
-                    <i class="fas fa-chart-line mr-1"></i> Pengajuan Per Bulan ({{ now()->year }})
+                    <i class="fas fa-chart-line mr-1"></i> Distribusi Porsi Per Bulan ({{ now()->year }})
                 </h3>
             </div>
             <div class="card-body">
@@ -150,7 +150,7 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
         <div class="card card-outline card-info shadow-sm">
             <div class="card-header bg-white border-0">
                 <h3 class="card-title font-weight-bold text-muted">
-                    <i class="fas fa-chart-pie mr-1"></i> Distribusi Status
+                    <i class="fas fa-chart-pie mr-1"></i> Distribusi Status PO
                 </h3>
             </div>
             <div class="card-body">
@@ -230,7 +230,7 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
         data: {
             labels: monthlyLabels,
             datasets: [{
-                label: 'Total Submission',
+                label: 'Total Porsi Dikirim',
                 data: monthlyValues,
                 borderColor: '#007bff',
                 backgroundColor: 'rgba(0, 123, 255, 0.1)',
@@ -257,9 +257,15 @@ $lowStockCount = \App\Models\BahanBaku::has('stokGudangs')
     const statusCanvas = document.getElementById('statusChart');
 
     if (statusData.length === 0) {
-        statusCanvas.parentElement.innerHTML = '<div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px;"><div class="text-center"><i class="fas fa-chart-pie fa-2x mb-2 opacity-50"></i><p class="mb-0">Belum ada data pengajuan</p></div></div>';
+        statusCanvas.parentElement.innerHTML = '<div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px;"><div class="text-center"><i class="fas fa-chart-pie fa-2x mb-2 opacity-50"></i><p class="mb-0">Belum ada data Purchase Order</p></div></div>';
     } else {
-        const colorMap = { 'DIAJUKAN': '#ffc107', 'DIPROSES': '#17a2b8', 'SELESAI': '#28a745' };
+        const colorMap = {
+            'DRAFT': '#6c757d',
+            'DIKONFIRMASI': '#17a2b8',
+            'DIKIRIM': '#ffc107',
+            'SELESAI': '#28a745',
+            'DIBATALKAN': '#dc3545'
+        };
 
         const statusLabels = statusData.map(item => item.status.toUpperCase());
         const statusCounts = statusData.map(item => item.total_count);

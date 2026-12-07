@@ -91,7 +91,7 @@ class SupplierController extends Controller
             'nomor' => 'required|string|max:20',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'ttd' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'kitchens' => ['required', 'array'],
+            'kitchens' => ['nullable', 'array'],
             'kitchens.*' => [Rule::in($userKitchenKode)],
         ]);
 
@@ -136,8 +136,8 @@ class SupplierController extends Controller
         }
 
         $supplier->save();
-        // attach dapur
-        $supplier->kitchens()->sync($request->kitchens);
+        // attach dapur (fallback ke kitchen milik user jika form tidak mengirim kitchens)
+        $supplier->kitchens()->sync($request->filled('kitchens') ? $request->kitchens : $userKitchenKode);
 
         return redirect()->route('master.supplier.index')->with('success', 'Supplier berhasil ditambahkan.');
     }
@@ -195,7 +195,7 @@ class SupplierController extends Controller
             'nomor' => 'required|string|max:20',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'ttd' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'kitchens' => ['required', 'array'],
+            'kitchens' => ['nullable', 'array'],
             'kitchens.*' => [Rule::in($userKitchenKode)],
         ]);
 
@@ -229,8 +229,10 @@ class SupplierController extends Controller
             $supplier->update(['ttd' => $pathTtd]);
         }
 
-        // sync hanya kitchen milik user
-        $supplier->kitchens()->sync($request->kitchens);
+        // sync hanya kitchen milik user jika dikirim oleh form
+        if ($request->filled('kitchens')) {
+            $supplier->kitchens()->sync($request->kitchens);
+        }
 
         return redirect()->route('master.supplier.index')->with('success', 'Supplier berhasil diupdate.');
     }
