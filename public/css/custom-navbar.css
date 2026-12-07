@@ -10,10 +10,26 @@
 }
 
 .main-header .navbar-search-block {
-    padding: 0 1rem;
+    padding: 0.45rem 1.25rem !important;
     align-items: center;
+    background-color: #ffffff;
 }
 
 .main-header .navbar-search-block .form-inline {
     width: 100%;
+}
+
+.main-header .navbar-search-block .input-group {
+    width: 100%;
+    background-color: #f4f6f9;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.main-header .navbar-search-block .form-control-navbar,
+.main-header .navbar-search-block .btn-navbar {
+    height: 2rem;
+    background-color: transparent;
+    border: none;
 }
