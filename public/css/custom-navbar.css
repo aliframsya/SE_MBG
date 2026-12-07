@@ -1,17 +1,19 @@
-.main-header .navbar-nav .nav-item {
-    display: flex;
-    align-items: center;
-}
-
-.main-header .navbar-nav .nav-link {
+.main-header .navbar-nav > .nav-item > .nav-link {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    height: 100%;
-    padding-top: 0;
-    padding-bottom: 0;
+    height: 2.5rem;
 }
 
-.main-header .navbar-nav .nav-link i {
+.main-header .navbar-nav > .nav-item > .nav-link i {
     line-height: 1;
+}
+
+.main-header .navbar-search-block {
+    padding: 0 1rem;
+    align-items: center;
+}
+
+.main-header .navbar-search-block .form-inline {
+    width: 100%;
 }
