@@ -316,7 +316,9 @@ return [
         // Navbar items:
         [
             'type' => 'navbar-search',
-            'text' => 'search',
+            'text' => 'Cari menu, PO, supplier...',
+            'url' => 'search',
+            'method' => 'get',
             'topnav_right' => true,
         ],
         [
