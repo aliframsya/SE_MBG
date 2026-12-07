@@ -73,7 +73,7 @@
                                 <select name="items[{{ $index }}][bahan_baku_id]" class="form-control form-control-sm bahan-baku-select" required>
                                     <option value="">-- Pilih Bahan Baku --</option>
                                     @foreach($bahanBakus as $b)
-                                        <option value="{{ $b->id }}" data-nama="{{ strtolower($b->nama) }}" {{ $b->id == $detail->bahan_baku_id ? 'selected' : '' }}>{{ $b->nama }} ({{ $b->kitchen?->nama ?? '-' }})</option>
+                                        <option value="{{ $b->id }}" data-nama="{{ strtolower($b->nama) }}" {{ $b->id == $detail->bahan_baku_id ? 'selected' : '' }}>{{ $b->nama }} ({{ $b->kode }})</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -109,7 +109,7 @@
     // Data bahan baku dari server (dipakai saat tambah baris baru via JS)
     const allBahanBakuOptions = [
         @foreach($bahanBakus as $b)
-        { id: {{ $b->id }}, nama: "{{ addslashes($b->nama) }}", nameLower: "{{ strtolower(addslashes($b->nama)) }}", dapur: "{{ addslashes($b->kitchen?->nama ?? '-') }}" },
+        { id: {{ $b->id }}, nama: "{{ addslashes($b->nama) }}", kode: "{{ addslashes($b->kode) }}", nameLower: "{{ strtolower(addslashes($b->nama)) }}" },
         @endforeach
     ];
 
@@ -139,13 +139,20 @@
         infoBox.classList.remove('d-none');
     }
 
-    function filterBahanBakuOptions(resetValues = false) {
+    function getAllowedKategoris() {
         const supplierSelect = document.getElementById('supplier_select');
         const selectedOption = supplierSelect.options[supplierSelect.selectedIndex];
         const kategoriStr = selectedOption ? (selectedOption.getAttribute('data-kategori') || '') : '';
-        const allowedKategoris = kategoriStr
+        const allowed = kategoriStr
             ? kategoriStr.split(',').map(s => s.trim().toLowerCase()).filter(s => s)
             : [];
+        if (allowed.length === 0) return [];
+        const hasAnyMatch = allBahanBakuOptions.some(b => allowed.includes(b.nameLower));
+        return hasAnyMatch ? allowed : [];
+    }
+
+    function filterBahanBakuOptions(resetValues = false) {
+        const allowedKategoris = getAllowedKategoris();
 
         document.querySelectorAll('.bahan-baku-select').forEach(select => {
             const currentVal = select.value;
@@ -173,17 +180,12 @@
         return allBahanBakuOptions.map(b => {
             const shouldShow = allowedKategoris.length === 0 || allowedKategoris.includes(b.nameLower);
             const hidden = shouldShow ? '' : 'style="display:none;" hidden disabled';
-            return `<option value="${b.id}" data-nama="${b.nameLower}" ${hidden}>${b.nama} (${b.dapur})</option>`;
+            return `<option value="${b.id}" data-nama="${b.nameLower}" ${hidden}>${b.nama} (${b.kode})</option>`;
         }).join('');
     }
 
     function addPoItemField() {
-        const supplierSelect = document.getElementById('supplier_select');
-        const selectedOption = supplierSelect.options[supplierSelect.selectedIndex];
-        const kategoriStr = selectedOption ? (selectedOption.getAttribute('data-kategori') || '') : '';
-        const allowedKategoris = kategoriStr
-            ? kategoriStr.split(',').map(s => s.trim().toLowerCase()).filter(s => s)
-            : [];
+        const allowedKategoris = getAllowedKategoris();
 
         const container = document.getElementById('po-items-container');
         const row = document.createElement('div');

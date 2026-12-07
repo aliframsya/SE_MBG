@@ -154,7 +154,7 @@
                                     
                                     $waText = "Halo " . ($po->supplier?->nama ?? 'Supplier') . ",\n\nBerikut adalah rincian Purchase Order (PO) kami:\nKode PO: " . $po->kode_po . "\nTanggal: " . $po->tanggal_po->format('d/m/Y') . "\n\nBarang yang dipesan:\n";
                                     foreach($po->details as $idx => $detail) {
-                                        $waText .= ($idx+1) . ". " . $detail->bahanBaku->nama . " - " . $detail->kuantitas_pesan . " " . ($detail->bahanBaku->unit->nama ?? '') . "\n";
+                                        $waText .= ($idx+1) . ". " . ($detail->bahanBaku?->nama ?? 'Bahan Baku') . " - " . $detail->kuantitas_pesan . " " . ($detail->bahanBaku?->unit?->satuan ?? '') . "\n";
                                     }
                                     $waText .= "\nMohon konfirmasinya. Terima kasih.";
                                     $waUrl = "https://wa.me/" . $waNumber . "?text=" . urlencode($waText);
@@ -185,7 +185,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6">Tidak ada Purchase Order.</td></tr>
+                        <tr><td colspan="7">Tidak ada Purchase Order.</td></tr>
                     @endforelse
                 </tbody>
             </table>

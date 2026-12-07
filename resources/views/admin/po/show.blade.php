@@ -78,16 +78,6 @@
                                     @endforelse
                                 </td>
                             </tr>
-                            <tr>
-                                <th>Dapur Terkait</th>
-                                <td>
-                                    @forelse($po->supplier->kitchens as $kitchen)
-                                        <span class="badge badge-info mb-1">{{ $kitchen->nama }}</span>
-                                    @empty
-                                        <span class="text-muted">-</span>
-                                    @endforelse
-                                </td>
-                            </tr>
                         </table>
                     @else
                         <p class="text-muted"><i>Supplier telah dihapus dari sistem.</i></p>
@@ -158,7 +148,7 @@
                                 @endif
                             </td>
                             <td>{{ number_format($d->kuantitas_pesan, 2) }}</td>
-                            <td>{{ $d->bahanBaku?->unit?->nama ?? '-' }}</td>
+                            <td>{{ $d->bahanBaku?->unit?->satuan ?? '-' }}</td>
                             <td>
                                 @if($d->kuantitas_diterima > 0)
                                     <span class="text-success">{{ number_format($d->kuantitas_diterima, 2) }}</span>

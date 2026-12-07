@@ -36,13 +36,12 @@ class BahanBakuController extends Controller
             });
         }
 
-       $items = $query->paginate($this->resolvePerPage($request))
+        $items = $query->orderBy('nama')->paginate($this->resolvePerPage($request))
                ->withQueryString();
 
-        $generatedCodes = [];
-        $generatedCodes[1] = $this->generateKode('K01');
+        $nextKode = $this->generateKode('K01');
 
-        return view('dashboard.master.bahan-baku.index', compact('items', 'generatedCodes', 'canManage'));
+        return view('dashboard.master.bahan-baku.index', compact('items', 'nextKode', 'canManage'));
     }
 
     // Generate kode bahan baku: 2 digit + kode dapur
@@ -82,17 +81,20 @@ class BahanBakuController extends Controller
                 'required',
                 'string',
                 'max:255',
-
+                Rule::unique('bahan_baku')->whereNull('deleted_at'),
+            ],
+            'harga' => 'nullable|numeric|min:0',
             'total_stok' => 'nullable|numeric|min:0', // Menangkap input total_stok
         ]);
 
-
+        $stokAwal = $request->input('total_stok', 0);
 
         BahanBaku::create([
             'kode' => $this->generateKode('K01'),
             'nama' => $request->nama,
             'harga' => $request->input('harga', 0),
-            'qty' => $request->input('total_stok', 0), // Menyimpan input total_stok ke kolom qty
+            'qty' => $stokAwal, // Menyimpan input total_stok ke kolom qty
+            'stok' => $stokAwal,
         ]);
 
         return redirect()->route('dashboard.master.bahan-baku.index')
@@ -114,7 +116,7 @@ class BahanBakuController extends Controller
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('bahan_baku')->ignore($item->id),
+                Rule::unique('bahan_baku')->ignore($item->id)->whereNull('deleted_at'),
             ],
             'harga' => 'nullable|numeric|min:0',
             'total_stok' => 'nullable|numeric|min:0', // Menangkap input total_stok saat update
@@ -150,11 +152,16 @@ class BahanBakuController extends Controller
             ->with('success', 'Bahan baku berhasil dihapus.');
     }
     
+    public function generateKodeAjax($kitchenId = null)
+    {
+        return response()->json(['kode' => $this->generateKode('K01')]);
+    }
+
     // Fungsi bantuan untuk cek role
     private function canManage()
     {
         $user = Auth::user();
         // Pastikan user memiliki salah satu dari role ini
-        return $user->hasAnyRole(['superadmin', 'operatorDapur','superadminDapur']);
+        return $user->hasAnyRole(['superadmin', 'operatorkoperasi', 'operatorDapur', 'superadminDapur']);
     }
 }

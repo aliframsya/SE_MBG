@@ -60,6 +60,9 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
 
             Route::get('/', 'index')
                 ->name('index');
+
+            Route::get('/search', [\App\Http\Controllers\GlobalSearchController::class, 'index'])
+                ->name('search');
         });
 
     /*

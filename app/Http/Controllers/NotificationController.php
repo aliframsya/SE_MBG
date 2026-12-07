@@ -14,18 +14,19 @@ class NotificationController extends Controller
         // =============================================
         // Stok kritis — cek per lot FIFO
         // =============================================
-        $lowStockLots = StokGudang::with('bahanBaku.kitchen')
+        $lowStockLots = StokGudang::with('bahanBaku')
             ->where('kuantitas', '>', 0)
             ->where('kuantitas', '<=', 50)
             ->orderBy('kuantitas', 'asc')
             ->get();
 
         foreach ($lowStockLots as $lot) {
-            $kitchenName = $lot->bahanBaku->kitchen->nama ?? 'Pusat';
+            $lokasi = $lot->lokasi_gudang ?? 'Gudang Utama';
+            $namaBahan = $lot->bahanBaku?->nama ?? 'Bahan Baku';
             $notifications[] = [
                 'type' => 'danger',
                 'category' => 'low_stock',
-                'message' => "⚠️ Stok Kritis: {$lot->bahanBaku->nama} ({$kitchenName}) tersisa {$lot->kuantitas} unit di lot FIFO",
+                'message' => "⚠️ Stok Kritis: {$namaBahan} ({$lokasi}) tersisa {$lot->kuantitas} unit di lot FIFO",
                 'url' => null,
                 'created_at' => $lot->updated_at,
             ];

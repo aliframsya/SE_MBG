@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Models\Kitchen;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class UserRoleSeeder extends Seeder
@@ -16,13 +16,11 @@ class UserRoleSeeder extends Seeder
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         $users = [
-
             // ================= SUPERADMIN =================
             [
                 'name' => 'Super Admin',
                 'email' => 'superadmin@example.com',
                 'role' => 'superadmin',
-                'kitchens' => Kitchen::pluck('kode')->toArray(),
             ],
 
             // ================= OPERATOR REGION =================
@@ -30,7 +28,6 @@ class UserRoleSeeder extends Seeder
                 'name' => 'Operator Region Pantura Timur',
                 'email' => 'operator.region@example.com',
                 'role' => 'operatorRegion',
-                'kitchens' => Kitchen::where('region_id', 3)->pluck('kode')->toArray(),
             ],
 
             // ================= OPERATOR DAPUR =================
@@ -38,22 +35,19 @@ class UserRoleSeeder extends Seeder
                 'name' => 'Operator Dapur DPR12',
                 'email' => 'operator.dapur12@example.com',
                 'role' => 'operatorDapur',
-                'kitchens' => Kitchen::where('kode', 'DPR12')->pluck('kode')->toArray(),
             ],
 
             [
                 'name' => 'Operator Dapur DPR13',
                 'email' => 'operator.dapur13@example.com',
                 'role' => 'operatorDapur',
-                'kitchens' => Kitchen::where('kode', 'DPR13')->pluck('kode')->toArray(),
             ],
 
             // ================= OPERATOR KOPERASI =================
             [
                 'name' => 'Operator Koperasi',
                 'email' => 'koperasi@example.com',
-                'role' => 'operatorKoperasi',
-                'kitchens' => Kitchen::pluck('kode')->toArray(),
+                'role' => 'operatorkoperasi',
             ],
 
             // ================= MITRA =================
@@ -61,7 +55,6 @@ class UserRoleSeeder extends Seeder
                 'name' => 'Mitra Vendor',
                 'email' => 'mitra@example.com',
                 'role' => 'mitra',
-                'kitchens' => Kitchen::pluck('kode')->toArray(),
             ],
 
             // ================= KARYAWAN =================
@@ -69,12 +62,14 @@ class UserRoleSeeder extends Seeder
                 'name' => 'Karyawan',
                 'email' => 'karyawan@gmail.com',
                 'role' => 'karyawan',
-                'kitchens' => [],
             ],
-
         ];
 
         foreach ($users as $data) {
+            Role::firstOrCreate([
+                'name' => $data['role'],
+                'guard_name' => 'web',
+            ]);
 
             $user = User::updateOrCreate(
                 [
@@ -89,11 +84,6 @@ class UserRoleSeeder extends Seeder
 
             // Assign Role
             $user->syncRoles([$data['role']]);
-
-            // Assign Kitchen jika ada
-            if (!empty($data['kitchens'])) {
-                $user->kitchens()->sync($data['kitchens']);
-            }
         }
     }
 }

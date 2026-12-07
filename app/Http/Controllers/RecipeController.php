@@ -87,8 +87,10 @@ class RecipeController extends Controller
 
                 $existingIds[] = $rowId;
             } else {
+                $new = RecipeBahanBaku::create([
                     'menu_id' => $menuId,
                     'bahan_baku_id' => $bahanId,
+                ]);
 
                 $existingIds[] = $new->id;
             }

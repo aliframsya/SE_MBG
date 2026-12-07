@@ -42,7 +42,7 @@
             <p class="mb-1">Lot FIFO berikut tersisa ≤ 50 unit dan perlu segera dipesan ulang:</p>
             <ul class="mb-0">
                 @foreach($stokKritis as $lot)
-                    <li><strong>{{ $lot->bahanBaku->nama }}</strong> — tersisa <strong>{{ (float) $lot->kuantitas }}</strong> unit</li>
+                    <li><strong>{{ $lot->bahanBaku?->nama ?? '-' }}</strong> — tersisa <strong>{{ (float) $lot->kuantitas }}</strong> unit</li>
                 @endforeach
             </ul>
         </div>
@@ -200,7 +200,7 @@
                         <tr>
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $stok->metode_fifo }}</td>
-                            <td>{{ $stok->bahanBaku->nama }}</td>
+                            <td>{{ $stok->bahanBaku?->nama ?? '-' }}</td>
                             <td>
                                 @if($stok->kuantitas <= 0)
                                     <button class="btn btn-sm btn-danger btn-mutasi" data-id="{{ $stok->bahan_baku_id }}">Habis ({{ (float) $stok->kuantitas }})</button>

@@ -13,14 +13,7 @@ class BankAccountController extends Controller
     use HasPerPage;
     private function checkAccess(Supplier $supplier)
     {
-        $userKitchenKode = auth()->user()
-            ->kitchens()
-            ->pluck('kode')
-            ->toArray();
-
-        return $supplier->kitchens()
-            ->whereIn('kitchens.kode', $userKitchenKode)
-            ->exists();
+        return $this->canManage();
     }
 
     private function canManage()
@@ -30,42 +23,30 @@ class BankAccountController extends Controller
     }
 
     public function index(Request $request)
-{
-    $user = auth()->user();
-    $search = $request->input('search');
+    {
+        $search = $request->input('search');
 
-    // Ambil kode kitchen user
-    $userKitchenKode = $user->kitchens()->pluck('kode');
+        $bankAccounts = BankAccount::with('suppliers')
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    // Kolom bank_accounts
+                    $q->where('bank_name', 'LIKE', "%{$search}%")
+                      ->orWhere('account_holder_name', 'LIKE', "%{$search}%")
+                      ->orWhere('account_number', 'LIKE', "%{$search}%")
 
-    $bankAccounts = BankAccount::with('suppliers.kitchens')
-        ->whereHas('suppliers.kitchens', function ($q) use ($userKitchenKode) {
-            $q->whereIn('kitchens.kode', $userKitchenKode);
-        })
-        ->when($search, function ($query) use ($search) {
-            $query->where(function ($q) use ($search) {
-                // Kolom bank_accounts
-                $q->where('bank_name', 'LIKE', "%{$search}%")
-                  ->orWhere('account_holder_name', 'LIKE', "%{$search}%")
-                  ->orWhere('account_number', 'LIKE', "%{$search}%")
+                      // Relasi supplier
+                      ->orWhereHas('suppliers', function ($supplierQuery) use ($search) {
+                          $supplierQuery->where('nama', 'LIKE', "%{$search}%")
+                                        ->orWhere('kode', 'LIKE', "%{$search}%")
+                                        ->orWhere('alamat', 'LIKE', "%{$search}%");
+                      });
+                });
+            })
+            ->orderBy('bank_accounts.id')
+            ->paginate($this->resolvePerPage($request))
+            ->withQueryString();
 
-                  // Relasi supplier
-                  ->orWhereHas('suppliers', function ($supplierQuery) use ($search) {
-                      $supplierQuery->where('nama', 'LIKE', "%{$search}%")
-                                    ->orWhere('kode', 'LIKE', "%{$search}%")
-                                    ->orWhere('alamat', 'LIKE', "%{$search}%");
-                  });
-            });
-        })
-        ->orderBy('bank_accounts.id')
-        ->paginate($this->resolvePerPage($request))
-        ->withQueryString();
-
-        // Supplier dropdown (tetap difilter kitchen)
-        $suppliers = Supplier::whereHas('kitchens', function ($q) use ($userKitchenKode) {
-            $q->whereIn('kitchens.kode', $userKitchenKode);
-        })
-            ->orderBy('nama', 'asc')
-            ->get();
+        $suppliers = Supplier::orderBy('nama', 'asc')->get();
 
         $canManage = $this->canManage();
 

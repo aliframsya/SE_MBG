@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\Kitchen;
 use App\Models\BahanBaku;
 
 class BahanBakuSeeder extends Seeder
@@ -69,24 +68,14 @@ class BahanBakuSeeder extends Seeder
         // teh celup sosro (kemasan isi 50), bakso bandeng & kelapa butir (butir) => pastikan satuan nya besok pas ke pati (jangan dihapus)
         ;
 
-        // 2. Ambil semua data dapur yang sudah dibuat oleh KitchenSeeder
-        $semuaDapur = Kitchen::all();
+        foreach ($daftarBahan as $index => $bahan) {
+            $nomorUrut = str_pad($index + 1, 3, '0', STR_PAD_LEFT);
+            $kodeFinal = 'BHNK01' . $nomorUrut;
 
-        // 3. Loop setiap dapur
-        foreach ($semuaDapur as $dapur) {
-            foreach ($daftarBahan as $index => $bahan) {
-                $nomorUrut = str_pad($index + 1, 3, '0', STR_PAD_LEFT);
-
-                $kodeFinal = 'BHN' . $dapur->kode . $nomorUrut;
-
-                BahanBaku::updateOrCreate(
-                    ['kode' => $kodeFinal],
-                    [
-                        'nama' => $bahan['nama'],
-                        'kitchen_id' => $dapur->id,
-                    ]
-                );
-            }
+            BahanBaku::firstOrCreate(
+                ['nama' => $bahan['nama']],
+                ['kode' => $kodeFinal]
+            );
         }
     }
 }

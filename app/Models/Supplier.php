@@ -22,9 +22,6 @@ class Supplier extends Model
         'ttd'
     ];
 
-    public function kitchens(){
-        return $this->belongsToMany(Kitchen::class,'kitchen_suppliers','suppliers_id','kitchen_kode','id','kode');
-    }
 
     public function bank_account(){
         return $this->hasMany(BankAccount::class,'suppliers_id');
